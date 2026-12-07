@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>公務悠遊卡借用管理系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 12px); }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      #print-area { display: block !important; box-shadow: none !important; border: none !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- 全螢幕載入遮罩 -->
+  <div id="loading-mask" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex flex-col items-center justify-center text-white no-print">
+    <div class="w-10 h-10 border-4 border-white/30 border-t-white rounded-full animate-spin mb-3"></div>
+    <p id="loading-text" class="text-sm font-medium">系統載入中...</p>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium text-white max-w-[90vw] text-center no-print"></div>
+
+  <!-- 首次使用本名綁定遮罩 -->
+  <div id="register-modal" class="fixed inset-0 z-40 hidden bg-slate-900/70 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl">
+      <div class="flex flex-col items-center text-center mb-5">
+        <img id="reg-avatar" src="" alt="" class="w-16 h-16 rounded-full bg-slate-200 object-cover mb-2 hidden" />
+        <h2 class="text-lg font-bold text-slate-900">首次使用身分綁定</h2>
+        <p class="text-xs text-slate-500 mt-1">LINE 暱稱：<span id="reg-display-name" class="font-medium text-slate-700"></span></p>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-1.5">請輸入真實姓名</label>
+      <input id="reg-real-name" type="text" placeholder="例：王小明" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 mb-2" />
+      <p class="text-xs text-slate-400 mb-5">此姓名將用於借還紀錄與逾期催還提醒，綁定後免再重複輸入。</p>
+      <button onclick="submitRegister()" class="w-full py-3 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl transition">完成綁定並進入系統</button>
+    </div>
+  </div>
+
+  <!-- 主容器 -->
+  <div id="app" class="hidden max-w-lg mx-auto pb-24">
+
+    <!-- 頂部狀態列 -->
+    <header class="bg-blue-800 text-white px-4 pt-4 pb-3 sticky top-0 z-20 shadow-sm no-print">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-base font-bold tracking-wide">公務悠遊卡管理</h1>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span id="hdr-user-name" class="text-xs text-blue-100"></span>
+            <span id="hdr-role-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-blue-700 text-blue-100 font-medium"></span>
+          </div>
+        </div>
+        <button onclick="refreshData()" class="p-2 rounded-lg bg-blue-700/70 hover:bg-blue-700 text-xs flex items-center gap-1">
+          <span>🔄</span><span>更新</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 分頁 1：首頁狀態 -->
+    <section id="tab-home" class="p-4 space-y-3 no-print">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-600">即時卡片狀態</h2>
+        <span id="home-threshold-hint" class="text-xs text-slate-400"></span>
+      </div>
+      <div id="card-wall" class="space-y-3"></div>
+
+      <!-- 主操作雙鍵 -->
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button onclick="startBorrowFlow()" class="py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold rounded-2xl shadow-sm flex flex-col items-center justify-center gap-1 transition">
+          <span class="text-xl">📷</span>
+          <span class="text-sm">掃碼借卡</span>
+        </button>
+        <button id="btn-start-return" onclick="startReturnFlow()" class="py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold rounded-2xl shadow-sm flex flex-col items-center justify-center gap-1 transition disabled:bg-slate-300 disabled:text-slate-500">
+          <span class="text-xl">↩️</span>
+          <span id="btn-return-label" class="text-sm">掃碼歸還</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 分頁 2：我的紀錄 -->
+    <section id="tab-logs" class="hidden p-4 space-y-3 no-print">
+      <h2 class="text-sm font-bold text-slate-600">我的近
