@@ -3,13 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>公務悠遊卡借用管理系統</title>
+  <title>公務悠遊卡管理</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%232E5E7A'/><polygon points='32,8 42,54 22,54' fill='%23A8D1E3'/><circle cx='32' cy='42' r='6' fill='%23DF8652'/></svg>" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    body { -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 12px); }
+    :root {
+      --ocean-deep: #2E5E7A;
+      --ocean-mid: #4D829E;
+      --apricot: #DF8652;
+      --apricot-dark: #C66D3A;
+      --apricot-soft: #FBF0E6;
+      --cream-bg: #F7F5F0;
+      --ink: #26323D;
+      --muted: #6B7A88;
+      --line: #E7E3DC;
+    }
+    body {
+      -webkit-tap-highlight-color: transparent;
+      background-color: var(--cream-bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+    .hero-card {
+      background: linear-gradient(135deg, #2E5E7A 0%, #4D829E 100%);
+      box-shadow: 0 12px 28px -8px rgba(46, 94, 122, 0.35);
+    }
+    .cta-ocean {
+      background: linear-gradient(135deg, #2E5E7A 0%, #3E7391 100%);
+      box-shadow: 0 8px 20px -6px rgba(46, 94, 122, 0.45);
+    }
+    .cta-apricot {
+      background: linear-gradient(135deg, #DF8652 0%, #D4733D 100%);
+      box-shadow: 0 8px 20px -6px rgba(223, 134, 82, 0.45);
+    }
+    .soft-card {
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+      box-shadow: 0 2px 10px rgba(38, 50, 61, 0.03);
+    }
+    .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 12px); }
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; }
@@ -17,152 +51,252 @@
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen">
+<body class="min-h-screen antialiased">
 
-  <!-- 全螢幕載入遮罩 -->
-  <div id="loading-mask" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex flex-col items-center justify-center text-white no-print">
+  <!-- 載入遮罩 -->
+  <div id="loading-mask" class="fixed inset-0 z-50 bg-[#26323D]/45 backdrop-blur-sm flex flex-col items-center justify-center text-white no-print">
     <div class="w-10 h-10 border-4 border-white/30 border-t-white rounded-full animate-spin mb-3"></div>
-    <p id="loading-text" class="text-sm font-medium">系統載入中...</p>
+    <p id="loading-text" class="text-sm font-medium tracking-wide">系統載入中...</p>
   </div>
 
-  <!-- Toast 提示 -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium text-white max-w-[90vw] text-center no-print"></div>
+  <!-- Toast 通知 -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full shadow-lg text-sm font-semibold text-white max-w-[90vw] text-center no-print"></div>
 
-  <!-- 首次使用本名綁定遮罩 -->
-  <div id="register-modal" class="fixed inset-0 z-40 hidden bg-slate-900/70 flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl">
+  <!-- 首次使用本名綁定 -->
+  <div id="register-modal" class="fixed inset-0 z-40 hidden bg-[#26323D]/60 backdrop-blur-xs flex items-center justify-center p-5 no-print">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-[#E7E3DC]">
       <div class="flex flex-col items-center text-center mb-5">
-        <img id="reg-avatar" src="" alt="" class="w-16 h-16 rounded-full bg-slate-200 object-cover mb-2 hidden" />
-        <h2 class="text-lg font-bold text-slate-900">首次使用身分綁定</h2>
-        <p class="text-xs text-slate-500 mt-1">LINE 暱稱：<span id="reg-display-name" class="font-medium text-slate-700"></span></p>
+        <img id="reg-avatar" src="" alt="" class="w-16 h-16 rounded-full bg-[#FBF0E6] object-cover mb-2.5 hidden border-2 border-[#DF8652]/40" />
+        <h2 class="text-lg font-bold text-[#26323D]">首次使用身分綁定</h2>
+        <p class="text-xs text-[#6B7A88] mt-1">LINE 暱稱：<span id="reg-display-name" class="font-semibold text-[#26323D]"></span></p>
       </div>
-      <label class="block text-sm font-medium text-slate-700 mb-1.5">請輸入真實姓名</label>
-      <input id="reg-real-name" type="text" placeholder="例：王小明" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 mb-2" />
-      <p class="text-xs text-slate-400 mb-5">此姓名將用於借還紀錄與逾期催還提醒，綁定後免再重複輸入。</p>
-      <button onclick="submitRegister()" class="w-full py-3 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl transition">完成綁定並進入系統</button>
+      <label class="block text-xs font-bold text-[#5C6D7B] mb-1.5">請輸入真實姓名</label>
+      <input id="reg-real-name" type="text" placeholder="例：王小明" class="w-full px-4 py-3 border border-[#D8D3CA] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#4D829E] mb-2 text-sm" />
+      <p class="text-xs text-[#8A98A5] mb-5 leading-relaxed">姓名僅用於借還紀錄與提醒通知，綁定後即可直接掃碼借還，無需重複輸入。</p>
+      <button onclick="submitRegister()" class="w-full py-3.5 cta-ocean text-white font-bold rounded-2xl text-sm active:scale-[0.99] transition">完成綁定並進入</button>
     </div>
   </div>
 
-  <!-- 主容器 -->
-  <div id="app" class="hidden max-w-lg mx-auto pb-24">
+  <!-- 主應用程式容器 -->
+  <div id="app" class="hidden max-w-lg mx-auto min-h-screen flex flex-col">
 
-    <!-- 頂部狀態列 -->
-    <header class="bg-blue-800 text-white px-4 pt-4 pb-3 sticky top-0 z-20 shadow-sm no-print">
+    <!-- 極簡白底頂部列（仿龍寶寶結構） -->
+    <header class="bg-[#F7F5F0]/95 backdrop-blur-md px-5 pt-4 pb-3 sticky top-0 z-20 no-print">
       <div class="flex items-center justify-between">
-        <div>
-          <h1 class="text-base font-bold tracking-wide">公務悠遊卡管理</h1>
-          <div class="flex items-center gap-2 mt-0.5">
-            <span id="hdr-user-name" class="text-xs text-blue-100"></span>
-            <span id="hdr-role-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-blue-700 text-blue-100 font-medium"></span>
+        <div class="flex items-center gap-2">
+          <!-- 返回鍵（子頁面才顯示） -->
+          <button id="hdr-back-btn" onclick="switchView('home')" class="hidden p-1.5 -ml-2 rounded-full text-[#26323D] hover:bg-black/5" aria-label="返回總覽">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <!-- 迷你彩色台北 101 識別標誌（首頁顯示） -->
+          <div id="hdr-logo" class="w-7 h-7 rounded-xl bg-[#2E5E7A] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 40 40" fill="none">
+              <line x1="20" y1="3" x2="20" y2="9" stroke="#FFF8EE" stroke-width="2" stroke-linecap="round"/>
+              <polygon points="20,7 24,13 16,13" fill="#E8965E"/>
+              <polygon points="14,14 20,14 20,30 13,30" fill="#A8D1E3"/>
+              <polygon points="20,14 26,14 27,30 20,30" fill="#F2B284"/>
+              <polygon points="12,30 28,30 30,36 10,36" fill="#7EB4CC"/>
+              <circle cx="20" cy="30" r="3.2" fill="#DF8652" stroke="#FFF8EE" stroke-width="1.2"/>
+            </svg>
           </div>
+          <h1 id="hdr-title" class="text-lg font-extrabold tracking-tight text-[#26323D]">公務悠遊卡</h1>
+          <span id="hdr-role-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#FBF0E6] text-[#B55B2A] font-bold"></span>
         </div>
-        <button onclick="refreshData()" class="p-2 rounded-lg bg-blue-700/70 hover:bg-blue-700 text-xs flex items-center gap-1">
-          <span>🔄</span><span>更新</span>
-        </button>
+
+        <div class="flex items-center gap-1">
+          <button onclick="refreshData()" title="更新狀態" class="p-2 rounded-full text-[#5C6D7B] hover:bg-black/5 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
+          <button onclick="switchView('guide')" title="操作說明" class="p-2 rounded-full text-[#5C6D7B] hover:bg-black/5 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9.5a2.5 2.5 0 014.7 1.2c0 1.4-2.2 1.8-2.2 3.1m0 3h.01"/></svg>
+          </button>
+          <button id="hdr-admin-btn" onclick="switchView('admin')" title="管理後台" class="hidden relative p-2 rounded-full text-[#26323D] hover:bg-black/5 active:scale-95 transition">
+            <span id="admin-low-dot" class="hidden w-2.5 h-2.5 bg-[#DF8652] rounded-full absolute top-1.5 right-1.5 border-2 border-[#F7F5F0]"></span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- 分頁 1：首頁狀態 -->
-    <section id="tab-home" class="p-4 space-y-3 no-print">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-slate-600">即時卡片狀態</h2>
-        <span id="home-threshold-hint" class="text-xs text-slate-400"></span>
-      </div>
-      <div id="card-wall" class="space-y-3"></div>
+    <!-- 視圖 1：總覽首頁（仿龍寶寶卡片結構） -->
+    <main id="view-home" class="px-5 pt-1 pb-28 space-y-6 flex-1 no-print">
 
-      <!-- 主操作雙鍵 -->
-      <div class="grid grid-cols-2 gap-3 pt-2">
-        <button onclick="startBorrowFlow()" class="py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold rounded-2xl shadow-sm flex flex-col items-center justify-center gap-1 transition">
-          <span class="text-xl">📷</span>
-          <span class="text-sm">掃碼借卡</span>
-        </button>
-        <button id="btn-start-return" onclick="startReturnFlow()" class="py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold rounded-2xl shadow-sm flex flex-col items-center justify-center gap-1 transition disabled:bg-slate-300 disabled:text-slate-500">
-          <span class="text-xl">↩️</span>
-          <span id="btn-return-label" class="text-sm">掃碼歸還</span>
-        </button>
-      </div>
-    </section>
+      <!-- 莫蘭迪海藍漸層 Hero 摘要大卡 -->
+      <div class="hero-card rounded-3xl p-5 text-white relative overflow-hidden">
+        <!-- 淡雅台北 101 幾何剪影背景 -->
+        <svg class="absolute -right-2 -bottom-3 w-36 h-36 opacity-[0.14] pointer-events-none" viewBox="0 0 120 120" fill="none">
+          <line x1="60" y1="4" x2="60" y2="20" stroke="#FFF" stroke-width="3"/>
+          <polygon points="60,12 72,30 48,30" fill="#FFF"/>
+          <polygon points="44,32 76,32 72,50 48,50" fill="#FFF"/>
+          <polygon points="42,52 78,52 74,70 46,70" fill="#FFF"/>
+          <polygon points="40,72 80,72 76,90 44,90" fill="#FFF"/>
+          <polygon points="36,92 84,92 90,118 30,118" fill="#FFF"/>
+        </svg>
 
-    <!-- 分頁 2：我的紀錄 -->
-    <section id="tab-logs" class="hidden p-4 space-y-3 no-print">
-      <h2 class="text-sm font-bold text-slate-600">我的近 20 筆借還紀錄</h2>
+        <div class="relative z-10">
+          <div class="flex items-center justify-between text-xs text-white/80 font-medium">
+            <span>目前可借用公務卡</span>
+            <span id="hero-user-greet"></span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="hero-avail-count" class="text-4xl font-black tracking-tight">0 / 0</span>
+            <span class="text-base font-bold text-white/85">張</span>
+          </div>
+          <div class="mt-5 flex items-center justify-between text-xs text-white/85 pt-3 border-t border-white/15">
+            <span id="hero-threshold-hint">低於 $150 自動停借</span>
+            <button onclick="switchView('logs')" class="font-bold text-white flex items-center gap-0.5 hover:opacity-90">
+              <span>我的紀錄</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中段：個人歸還狀態卡（仿龍寶寶「分帳建議」留白卡） -->
+      <div class="space-y-2.5">
+        <div>
+          <h2 class="text-base font-bold text-[#26323D]">我的借用狀態</h2>
+          <p class="text-xs text-[#6B7A88]">快速確認手邊待歸還卡片，免翻找紀錄</p>
+        </div>
+        <div id="my-holding-box"></div>
+      </div>
+
+      <!-- 下段：所有卡片清單（仿龍寶寶「每個人的花費」極簡白卡列） -->
+      <div class="space-y-2.5">
+        <div>
+          <h2 class="text-base font-bold text-[#26323D]">所有公務卡</h2>
+          <p class="text-xs text-[#6B7A88]">即時帳面餘額與借用情形</p>
+        </div>
+        <div id="card-wall" class="space-y-2.5"></div>
+      </div>
+    </main>
+
+    <!-- 視圖 2：我的借還紀錄 -->
+    <section id="view-logs" class="hidden px-5 pt-2 pb-12 space-y-3 flex-1 no-print">
+      <p class="text-xs text-[#6B7A88]">顯示您最近 20 筆公務悠遊卡借用與歸還明細</p>
       <div id="my-logs-list" class="space-y-2.5"></div>
     </section>
 
-    <!-- 分頁 3：管理後台 -->
-    <section id="tab-admin" class="hidden p-4 space-y-4">
-      <div class="grid grid-cols-4 gap-1 bg-slate-200 p-1 rounded-xl text-xs font-bold no-print">
-        <button onclick="switchAdminSub('finance')" data-sub="finance" class="admin-sub-btn py-2 rounded-lg bg-white text-blue-700 shadow-sm">帳務卡片</button>
-        <button onclick="switchAdminSub('report')" data-sub="report" class="admin-sub-btn py-2 rounded-lg text-slate-600">核銷明細</button>
-        <button onclick="switchAdminSub('settings')" data-sub="settings" class="admin-sub-btn py-2 rounded-lg text-slate-600">桌碼參數</button>
-        <button onclick="switchAdminSub('members')" data-sub="members" class="admin-sub-btn py-2 rounded-lg text-slate-600">成員權限</button>
+    <!-- 視圖 3：內建操作說明頁（無聯絡資訊） -->
+    <section id="view-guide" class="hidden px-5 pt-2 pb-12 space-y-4 flex-1 no-print">
+      <div class="hero-card rounded-3xl p-5 text-white">
+        <p class="text-xs text-white/80 font-medium">30 秒快速上手</p>
+        <h2 class="text-xl font-extrabold mt-1">公務悠遊卡使用說明</h2>
+        <p class="text-xs text-white/85 mt-1.5 leading-relaxed">採「卡背借用碼＋桌上歸還碼」雙向掃碼，借還不洗版群組，操作簡單防漏記。</p>
       </div>
 
-      <!-- 子分頁 3-1：帳務與卡片 -->
+      <div class="soft-card rounded-3xl p-5 space-y-4">
+        <div class="flex gap-3.5 items-start">
+          <span class="w-7 h-7 rounded-full bg-[#2E5E7A] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <div>
+            <h3 class="text-sm font-bold text-[#26323D]">首次使用姓名綁定</h3>
+            <p class="text-xs text-[#6B7A88] mt-1 leading-relaxed">第一次開啟系統時填入真實姓名並加入官方帳號好友，往後借還與提醒皆自動帶入本名。</p>
+          </div>
+        </div>
+        <div class="h-px bg-[#F0ECE4]"></div>
+
+        <div class="flex gap-3.5 items-start">
+          <span class="w-7 h-7 rounded-full bg-[#2E5E7A] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <div>
+            <h3 class="text-sm font-bold text-[#26323D]">借卡 3 步驟</h3>
+            <p class="text-xs text-[#6B7A88] mt-1 leading-relaxed">確認有空卡後向管理員領取實體卡 → 點選<b>「掃碼借卡」</b>掃描卡片背面 QR Code → 選擇公出事由與地點送出（跨日行程可勾選「隔日歸還」，系統自動避開週末與國定假日）。</p>
+          </div>
+        </div>
+        <div class="h-px bg-[#F0ECE4]"></div>
+
+        <div class="flex gap-3.5 items-start">
+          <span class="w-7 h-7 rounded-full bg-[#DF8652] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <div>
+            <h3 class="text-sm font-bold text-[#26323D]">歸還 3 步驟</h3>
+            <p class="text-xs text-[#6B7A88] mt-1 leading-relaxed">公出返回後將實體卡交還管理員（或投入桌上收卡盒）→ 點選<b>「掃碼歸還」</b>掃描管理員桌上的定點歸還 QR Code → 擇一填寫<b>「本次花費」</b>或<b>「出站時看到的剩餘餘額」</b>送出即可。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-[#FBF0E6] border border-[#F2D6BE] rounded-3xl p-5 space-y-2.5">
+        <h3 class="text-sm font-bold text-[#B55B2A]">常見規則與自動提醒</h3>
+        <ul class="text-xs text-[#6D4730] space-y-2 list-disc pl-4 leading-relaxed">
+          <li><b>低水位自動停借</b>：卡片歸還後餘額低於 <b id="guide-threshold">$150</b> 會自動鎖定並通知管理員儲值，避免同仁在外餘額不足。</li>
+          <li><b>傍晚私訊提醒</b>：上班日 <b id="guide-evening-time">17:00</b> 由機器人私訊提醒尚未歸還卡片的同仁（若未加好友致私訊失敗，將自動改於群組提醒）。</li>
+          <li><b>隔早群組註記</b>：若前一個上班日借出至隔日仍未歸還，系統將於上班日 <b id="guide-morning-time">09:00</b> 在群組註記未歸還名單。</li>
+          <li><b>例外狀況處理</b>：若遇超商誤刷或忘記帶手機等情況，歸還時可展開備註欄說明，或請管理員從後台協助結案。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 視圖 4：管理後台（多位管理員共管） -->
+    <section id="view-admin" class="hidden px-5 pt-1 pb-12 space-y-4 flex-1">
+      <div class="grid grid-cols-4 gap-1 bg-[#EAE5DC] p-1 rounded-2xl text-xs font-bold no-print">
+        <button onclick="switchAdminSub('finance')" data-sub="finance" class="admin-sub-btn py-2 rounded-xl bg-white text-[#2E5E7A] shadow-xs">帳務卡片</button>
+        <button onclick="switchAdminSub('report')" data-sub="report" class="admin-sub-btn py-2 rounded-xl text-[#6B7A88]">核銷明細</button>
+        <button onclick="switchAdminSub('settings')" data-sub="settings" class="admin-sub-btn py-2 rounded-xl text-[#6B7A88]">桌碼參數</button>
+        <button onclick="switchAdminSub('members')" data-sub="members" class="admin-sub-btn py-2 rounded-xl text-[#6B7A88]">成員權限</button>
+      </div>
+
+      <!-- 4-1 帳務與卡片 -->
       <div id="admin-sub-finance" class="space-y-4 no-print">
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <div class="flex gap-2 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-            <button id="fin-mode-topup" onclick="setFinanceMode('topup')" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white">儲值入帳</button>
-            <button id="fin-mode-adjust" onclick="setFinanceMode('adjust')" class="flex-1 py-2 rounded-lg text-slate-600">餘額校正</button>
+        <div class="soft-card rounded-3xl p-5 space-y-3.5">
+          <div class="flex gap-1.5 bg-[#F4F1EC] p-1 rounded-2xl text-xs font-bold">
+            <button id="fin-mode-topup" onclick="setFinanceMode('topup')" class="flex-1 py-2 rounded-xl bg-[#2E5E7A] text-white">儲值入帳</button>
+            <button id="fin-mode-adjust" onclick="setFinanceMode('adjust')" class="flex-1 py-2 rounded-xl text-[#6B7A88]">餘額校正</button>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">選擇卡片</label>
-            <select id="fin-card-select" onchange="updateFinanceCardPreview()" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white"></select>
-            <p id="fin-current-bal" class="text-xs text-slate-500 mt-1"></p>
+            <label class="block text-xs font-bold text-[#5C6D7B] mb-1">選擇卡片</label>
+            <select id="fin-card-select" onchange="updateFinanceCardPreview()" class="w-full px-3.5 py-2.5 border border-[#D8D3CA] rounded-2xl text-sm bg-white"></select>
+            <p id="fin-current-bal" class="text-xs text-[#6B7A88] mt-1"></p>
           </div>
 
           <!-- 儲值欄位 -->
           <div id="fin-topup-fields" class="space-y-3">
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">儲值金額（免填收據編號）</label>
+              <label class="block text-xs font-bold text-[#5C6D7B] mb-1.5">儲值金額（免填收據編號）</label>
               <div class="flex gap-2 mb-2">
-                <button type="button" onclick="setTopupQuick(500)" class="flex-1 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold">+500</button>
-                <button type="button" onclick="setTopupQuick(1000)" class="flex-1 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold">+1000</button>
-                <button type="button" onclick="setTopupQuick(2000)" class="flex-1 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold">+2000</button>
+                <button type="button" onclick="setTopupQuick(500)" class="flex-1 py-1.5 bg-[#EAF2F6] text-[#2E5E7A] border border-[#CFE0EA] rounded-xl text-xs font-bold">+500</button>
+                <button type="button" onclick="setTopupQuick(1000)" class="flex-1 py-1.5 bg-[#EAF2F6] text-[#2E5E7A] border border-[#CFE0EA] rounded-xl text-xs font-bold">+1000</button>
+                <button type="button" onclick="setTopupQuick(2000)" class="flex-1 py-1.5 bg-[#EAF2F6] text-[#2E5E7A] border border-[#CFE0EA] rounded-xl text-xs font-bold">+2000</button>
               </div>
-              <input id="fin-topup-amount" type="number" inputmode="numeric" placeholder="輸入正整數金額" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm" />
+              <input id="fin-topup-amount" type="number" inputmode="numeric" placeholder="輸入正整數金額" class="w-full px-3.5 py-2.5 border border-[#D8D3CA] rounded-2xl text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">備註（選填）</label>
-              <input id="fin-topup-note" type="text" placeholder="例：零用金預先儲值" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm" />
+              <label class="block text-xs font-bold text-[#5C6D7B] mb-1">備註（選填）</label>
+              <input id="fin-topup-note" type="text" placeholder="例：零用金預先儲值" class="w-full px-3.5 py-2.5 border border-[#D8D3CA] rounded-2xl text-sm" />
             </div>
-            <button onclick="submitTopup()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm">確認儲值入帳</button>
+            <button onclick="submitTopup()" class="w-full py-3 cta-ocean text-white font-bold rounded-2xl text-sm">確認儲值入帳</button>
           </div>
 
           <!-- 校帳欄位 -->
           <div id="fin-adjust-fields" class="hidden space-y-3">
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">悠遊卡 App 實測目前餘額</label>
-              <input id="fin-adjust-actual" type="number" inputmode="numeric" oninput="updateAdjustPreview()" placeholder="輸入真實餘額" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm" />
-              <p id="fin-adjust-preview" class="text-xs font-bold mt-1 text-blue-700"></p>
+              <label class="block text-xs font-bold text-[#5C6D7B] mb-1">悠遊卡 App 實測目前餘額</label>
+              <input id="fin-adjust-actual" type="number" inputmode="numeric" oninput="updateAdjustPreview()" placeholder="輸入真實餘額" class="w-full px-3.5 py-2.5 border border-[#D8D3CA] rounded-2xl text-sm" />
+              <p id="fin-adjust-preview" class="text-xs font-bold mt-1 text-[#2E5E7A]"></p>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">校正原因（必填）</label>
-              <input id="fin-adjust-note" type="text" placeholder="例：轉乘優惠差額、補登漏報" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm" />
+              <label class="block text-xs font-bold text-[#5C6D7B] mb-1">校正原因（必填）</label>
+              <input id="fin-adjust-note" type="text" placeholder="例：轉乘優惠差額、補登漏報" class="w-full px-3.5 py-2.5 border border-[#D8D3CA] rounded-2xl text-sm" />
             </div>
-            <button onclick="submitAdjust()" class="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-sm">確認校正餘額</button>
+            <button onclick="submitAdjust()" class="w-full py-3 cta-apricot text-white font-bold rounded-2xl text-sm">確認校正餘額</button>
           </div>
         </div>
 
-        <!-- 卡片異常處置 -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <h3 class="text-sm font-bold text-slate-700">卡片異常處置（強制代還／停用掛失）</h3>
+        <div class="soft-card rounded-3xl p-5 space-y-3">
+          <h3 class="text-sm font-bold text-[#26323D]">卡片異常處置（強制代還／停用掛失）</h3>
           <div id="admin-cards-control" class="space-y-2.5"></div>
         </div>
       </div>
 
-      <!-- 子分頁 3-2：核銷明細 -->
+      <!-- 4-2 核銷明細 -->
       <div id="admin-sub-report" class="hidden space-y-3">
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3 no-print">
+        <div class="soft-card rounded-3xl p-4 space-y-3 no-print">
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">篩選卡片</label>
-              <select id="rep-card-select" class="w-full px-2.5 py-2 border border-slate-300 rounded-xl text-sm bg-white"></select>
+              <label class="block text-xs font-bold text-[#5C6D7B] mb-1">篩選卡片</label>
+              <select id="rep-card-select" class="w-full px-2.5 py-2 border border-[#D8D3CA] rounded-xl text-sm bg-white"></select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">統計區間</label>
-              <select id="rep-range-mode" onchange="toggleCustomDateInputs()" class="w-full px-2.5 py-2 border border-slate-300 rounded-xl text-sm bg-white">
+              <label class="block text-xs font-bold text-[#5C6D7B] mb-1">統計區間</label>
+              <select id="rep-range-mode" onchange="toggleCustomDateInputs()" class="w-full px-2.5 py-2 border border-[#D8D3CA] rounded-xl text-sm bg-white">
                 <option value="sinceLastTopup">上次儲值至今（單卡）</option>
                 <option value="month">本月紀錄</option>
                 <option value="custom">自訂起訖日</option>
@@ -170,240 +304,219 @@
             </div>
           </div>
           <div id="rep-custom-dates" class="hidden grid grid-cols-2 gap-2">
-            <input id="rep-start-date" type="date" class="px-2.5 py-2 border border-slate-300 rounded-xl text-xs" />
-            <input id="rep-end-date" type="date" class="px-2.5 py-2 border border-slate-300 rounded-xl text-xs" />
+            <input id="rep-start-date" type="date" class="px-2.5 py-2 border border-[#D8D3CA] rounded-xl text-xs" />
+            <input id="rep-end-date" type="date" class="px-2.5 py-2 border border-[#D8D3CA] rounded-xl text-xs" />
           </div>
           <div class="flex gap-2">
-            <button onclick="loadReport()" class="flex-1 py-2.5 bg-blue-600 text-white font-bold rounded-xl text-sm">查詢明細</button>
-            <button onclick="copyReportText()" class="px-3 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl text-xs border border-slate-300">複製文字</button>
-            <button onclick="window.print()" class="px-3 py-2.5 bg-slate-800 text-white font-bold rounded-xl text-xs">列印/PDF</button>
+            <button onclick="loadReport()" class="flex-1 py-2.5 bg-[#2E5E7A] text-white font-bold rounded-xl text-sm">查詢明細</button>
+            <button onclick="copyReportText()" class="px-3 py-2.5 bg-[#F4F1EC] text-[#26323D] font-bold rounded-xl text-xs border border-[#DCD6CC]">複製文字</button>
+            <button onclick="window.print()" class="px-3 py-2.5 bg-[#26323D] text-white font-bold rounded-xl text-xs">列印/PDF</button>
           </div>
         </div>
 
-        <!-- 可列印報表區 -->
-        <div id="print-area" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <div class="border-b border-slate-200 pb-2">
-            <h3 class="text-base font-bold text-slate-900">公務悠遊卡使用與核銷對帳清冊</h3>
-            <p id="rep-meta" class="text-xs text-slate-500 mt-0.5">請點選上方「查詢明細」載入資料</p>
+        <div id="print-area" class="soft-card rounded-3xl p-5 space-y-3">
+          <div class="border-b border-[#E7E3DC] pb-2">
+            <h3 class="text-base font-bold text-[#26323D]">公務悠遊卡使用與核銷對帳清冊</h3>
+            <p id="rep-meta" class="text-xs text-[#6B7A88] mt-0.5">請點選上方「查詢明細」載入資料</p>
           </div>
-          <div id="rep-summary" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"></div>
+          <div id="rep-summary" class="hidden bg-[#F7F5F0] border border-[#E7E3DC] rounded-2xl p-3 text-xs space-y-1"></div>
           <div id="rep-table-wrap" class="overflow-x-auto"></div>
         </div>
       </div>
 
-      <!-- 子分頁 3-3：桌碼與參數 -->
+      <!-- 4-3 桌碼與參數 -->
       <div id="admin-sub-settings" class="hidden space-y-4 no-print">
-        <!-- 定點歸還 QR Code -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="soft-card rounded-3xl p-5 space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-sm font-bold text-slate-800">管理員桌上「定點歸還 QR Code」</h3>
-              <p class="text-xs text-slate-500">列印貼於管理員座位，同仁還卡時須掃描此碼</p>
+              <h3 class="text-sm font-bold text-[#26323D]">管理員桌上「定點歸還 QR Code」</h3>
+              <p class="text-xs text-[#6B7A88]">列印貼於管理員座位，同仁還卡時須掃描</p>
             </div>
-            <span id="set-return-token-text" class="text-xs font-mono bg-slate-100 px-2 py-1 rounded"></span>
+            <span id="set-return-token-text" class="text-xs font-mono bg-[#F4F1EC] text-[#2E5E7A] px-2.5 py-1 rounded-lg font-bold"></span>
           </div>
           <div class="flex flex-col items-center py-2">
-            <div id="return-qr-box" class="p-3 bg-white border-2 border-blue-200 rounded-xl"></div>
+            <div id="return-qr-box" class="p-3 bg-white border-2 border-[#CFE0EA] rounded-2xl"></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="downloadQr('return-qr-box', '公務悠遊卡_桌上歸還碼')" class="py-2.5 bg-blue-600 text-white font-bold rounded-xl text-xs">下載桌碼圖片</button>
-            <button onclick="resetReturnQr()" class="py-2.5 bg-red-50 text-red-600 border border-red-200 font-bold rounded-xl text-xs">重設驗證碼（舊碼失效）</button>
+            <button onclick="downloadQr('return-qr-box', '公務悠遊卡_桌上歸還碼')" class="py-2.5 bg-[#2E5E7A] text-white font-bold rounded-xl text-xs">下載桌碼圖片</button>
+            <button onclick="resetReturnQr()" class="py-2.5 bg-[#FBF0E6] text-[#B55B2A] border border-[#F0CEB1] font-bold rounded-xl text-xs">重設驗證碼</button>
           </div>
         </div>
 
-        <!-- 實體卡片專屬 QR Code -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="soft-card rounded-3xl p-5 space-y-3">
           <div>
-            <h3 class="text-sm font-bold text-slate-800">各卡片「借用專屬 QR Code」</h3>
-            <p class="text-xs text-slate-500">列印貼於每張悠遊卡背面，同仁借卡時掃描</p>
+            <h3 class="text-sm font-bold text-[#26323D]">各卡片「借用專屬 QR Code」</h3>
+            <p class="text-xs text-[#6B7A88]">列印貼於每張實體悠遊卡背面</p>
           </div>
           <div id="card-qrs-grid" class="grid grid-cols-2 gap-3"></div>
         </div>
 
-        <!-- 系統規則參數 -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <h3 class="text-sm font-bold text-slate-800">系統規則參數</h3>
-          <div class="grid grid-cols-2 gap-3">
+        <div class="soft-card rounded-3xl p-5 space-y-3.5">
+          <h3 class="text-sm font-bold text-[#26323D]">系統規則與雙時段提醒參數</h3>
+          <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">低水位門檻（元）</label>
-              <input id="param-threshold" type="number" inputmode="numeric" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+              <label class="block text-[11px] font-bold text-[#5C6D7B] mb-1">低水位（元）</label>
+              <input id="param-threshold" type="number" inputmode="numeric" class="w-full px-2.5 py-2 border border-[#D8D3CA] rounded-xl text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">每日催還時間</label>
-              <input id="param-remind-time" type="time" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+              <label class="block text-[11px] font-bold text-[#5C6D7B] mb-1">傍晚私訊時間</label>
+              <input id="param-remind-time" type="time" class="w-full px-2 py-2 border border-[#D8D3CA] rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-[#5C6D7B] mb-1">隔早群組註記</label>
+              <input id="param-morning-time" type="time" class="w-full px-2 py-2 border border-[#D8D3CA] rounded-xl text-sm" />
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">公出快捷事由（以逗號分隔）</label>
-            <input id="param-reasons" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+            <label class="block text-xs font-bold text-[#5C6D7B] mb-1">公出快捷事由（逗號分隔）</label>
+            <input id="param-reasons" type="text" class="w-full px-3 py-2 border border-[#D8D3CA] rounded-xl text-sm" />
           </div>
-          <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl text-xs">
-            <span class="text-slate-600">已綁定催還群組：<b id="param-group-status"></b></span>
-            <button onclick="clearTargetGroup()" class="text-red-600 font-bold">清除重綁</button>
+          <div class="flex items-center justify-between bg-[#F7F5F0] px-3.5 py-2.5 rounded-xl text-xs">
+            <span class="text-[#5C6D7B]">綁定提醒群組：<b id="param-group-status" class="text-[#26323D]"></b></span>
+            <button onclick="clearTargetGroup()" class="text-[#C66D3A] font-bold">清除重綁</button>
           </div>
-          <button onclick="saveSystemParams()" class="w-full py-2.5 bg-blue-600 text-white font-bold rounded-xl text-sm">儲存參數設定</button>
+          <button onclick="saveSystemParams()" class="w-full py-2.5 cta-ocean text-white font-bold rounded-xl text-sm">儲存參數設定</button>
         </div>
 
-        <!-- 國定假日管理 -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <h3 class="text-sm font-bold text-slate-800">國定假日／停班日排除表</h3>
+        <div class="soft-card rounded-3xl p-5 space-y-3">
+          <h3 class="text-sm font-bold text-[#26323D]">國定假日／停班日排除表</h3>
           <div class="grid grid-cols-5 gap-2">
-            <input id="hol-date" type="date" class="col-span-2 px-2 py-2 border border-slate-300 rounded-xl text-xs" />
-            <input id="hol-name" type="text" placeholder="假日名稱" class="col-span-2 px-2.5 py-2 border border-slate-300 rounded-xl text-xs" />
-            <button onclick="addSingleHoliday()" class="bg-emerald-600 text-white font-bold rounded-xl text-xs">新增</button>
+            <input id="hol-date" type="date" class="col-span-2 px-2 py-2 border border-[#D8D3CA] rounded-xl text-xs" />
+            <input id="hol-name" type="text" placeholder="假日名稱" class="col-span-2 px-2.5 py-2 border border-[#D8D3CA] rounded-xl text-xs" />
+            <button onclick="addSingleHoliday()" class="bg-[#2E5E7A] text-white font-bold rounded-xl text-xs">新增</button>
           </div>
           <details class="text-xs">
-            <summary class="cursor-pointer text-blue-600 font-bold py-1">＋ 批次貼上年度假日（每行一筆：YYYY-MM-DD 名稱）</summary>
-            <textarea id="hol-batch" rows="4" placeholder="2027-02-28 和平紀念日&#10;2027-04-04 兒童節" class="w-full mt-2 p-2.5 border border-slate-300 rounded-xl font-mono text-xs"></textarea>
-            <button onclick="addBatchHolidays()" class="mt-2 w-full py-2 bg-slate-700 text-white font-bold rounded-xl">批次匯入</button>
+            <summary class="cursor-pointer text-[#2E5E7A] font-bold py-1">＋ 批次貼上年度假日（每行：YYYY-MM-DD 名稱）</summary>
+            <textarea id="hol-batch" rows="4" placeholder="2027-02-28 和平紀念日&#10;2027-04-04 兒童節" class="w-full mt-2 p-2.5 border border-[#D8D3CA] rounded-xl font-mono text-xs"></textarea>
+            <button onclick="addBatchHolidays()" class="mt-2 w-full py-2 bg-[#26323D] text-white font-bold rounded-xl">批次匯入</button>
           </details>
-          <div id="holidays-list" class="divide-y divide-slate-100 max-h-60 overflow-y-auto"></div>
+          <div id="holidays-list" class="divide-y divide-[#F0ECE4] max-h-60 overflow-y-auto"></div>
         </div>
       </div>
 
-      <!-- 子分頁 3-4：成員與權限 -->
+      <!-- 4-4 成員與多位管理員權限 -->
       <div id="admin-sub-members" class="hidden space-y-4 no-print">
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <h3 class="text-sm font-bold text-slate-800">已綁定同仁與職務代理人設定</h3>
-          <p class="text-xs text-slate-500">管理員與代理人須加官方帳號好友，才可收到低水位私訊通知。</p>
-          <div id="members-list" class="divide-y divide-slate-100"></div>
-        </div>
-
-        <div id="transfer-admin-box" class="hidden bg-red-50 border border-red-200 rounded-2xl p-4 space-y-3">
-          <h3 class="text-sm font-bold text-red-700">正式移交最高管理員權限</h3>
-          <p class="text-xs text-red-600">移交後您將自動降為一般同仁，對方將接任管理員並擁有完整後台控制權。</p>
-          <select id="transfer-target-select" class="w-full px-3 py-2.5 border border-red-300 rounded-xl text-sm bg-white"></select>
-          <button onclick="submitTransferAdmin()" class="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-sm">確認移交管理員權限</button>
+        <div class="soft-card rounded-3xl p-5 space-y-3">
+          <h3 class="text-sm font-bold text-[#26323D]">成員名單與管理員設定</h3>
+          <p class="text-xs text-[#6B7A88] leading-relaxed">可同時設定 <b>2 位以上共同管理員</b>（系統自動確保至少保留 1 位）。所有管理員皆可管理後台並同步收到低水位私訊。</p>
+          <div id="members-list" class="divide-y divide-[#F0ECE4]"></div>
         </div>
       </div>
     </section>
 
-    <!-- 底部導覽列 -->
-    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 safe-bottom z-20 no-print">
-      <div class="max-w-lg mx-auto flex">
-        <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex-1 py-2.5 flex flex-col items-center text-blue-700 font-bold">
-          <span class="text-lg">💳</span><span class="text-[11px] mt-0.5">首頁狀態</span>
-        </button>
-        <button onclick="switchTab('logs')" data-tab="logs" class="nav-btn flex-1 py-2.5 flex flex-col items-center text-slate-400">
-          <span class="text-lg">📄</span><span class="text-[11px] mt-0.5">我的紀錄</span>
-        </button>
-        <button id="nav-admin-btn" onclick="switchTab('admin')" data-tab="admin" class="nav-btn hidden flex-1 py-2.5 flex flex-col items-center text-slate-400 relative">
-          <span id="admin-low-dot" class="hidden w-2.5 h-2.5 bg-orange-500 rounded-full absolute top-2 right-1/3 border-2 border-white"></span>
-          <span class="text-lg">⚙️</span><span class="text-[11px] mt-0.5">管理後台</span>
-        </button>
-      </div>
-    </nav>
+    <!-- 底部懸浮全寬主按鈕（仿龍寶寶「+ 新增帳款」，僅於首頁顯示） -->
+    <div id="home-bottom-cta" class="fixed bottom-0 left-0 right-0 bg-gradient-to-t from-[#F7F5F0] via-[#F7F5F0]/95 to-transparent pt-4 px-5 safe-bottom z-20 no-print">
+      <div id="bottom-cta-inner" class="max-w-lg mx-auto"></div>
+    </div>
   </div>
 
   <!-- 彈窗：借卡表單 -->
-  <div id="borrow-modal" class="fixed inset-0 z-30 hidden bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+  <div id="borrow-modal" class="fixed inset-0 z-30 hidden bg-[#26323D]/55 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-slate-900">確認借用公務悠遊卡</h2>
-        <button onclick="closeModal('borrow-modal')" class="text-slate-400 text-xl px-2">✕</button>
+        <h2 class="text-lg font-bold text-[#26323D]">確認借用公務悠遊卡</h2>
+        <button onclick="closeModal('borrow-modal')" class="text-[#8A98A5] text-xl px-2">✕</button>
       </div>
-      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between">
+      <div class="bg-[#EAF2F6] border border-[#CFE0EA] rounded-2xl p-4 flex items-center justify-between">
         <div>
-          <p class="text-xs text-emerald-700 font-medium">已掃描卡片</p>
-          <p id="bor-card-name" class="text-base font-bold text-emerald-900"></p>
+          <p class="text-xs text-[#4D829E] font-bold">已掃描卡片</p>
+          <p id="bor-card-name" class="text-base font-extrabold text-[#26323D] mt-0.5"></p>
         </div>
         <div class="text-right">
-          <p class="text-xs text-emerald-700">目前帳面餘額</p>
-          <p id="bor-card-balance" class="text-xl font-black text-emerald-700"></p>
+          <p class="text-xs text-[#4D829E]">目前帳面餘額</p>
+          <p id="bor-card-balance" class="text-2xl font-black text-[#2E5E7A]"></p>
         </div>
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-slate-600 mb-2">1. 選擇公出事由</label>
+        <label class="block text-xs font-bold text-[#5C6D7B] mb-2">1. 選擇公出事由</label>
         <div id="bor-reasons-wrap" class="flex flex-wrap gap-2"></div>
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1.5">2. 地點與說明（必填）</label>
-        <input id="bor-location" type="text" placeholder="例：市府開會、XX里辦公處會勘" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
+        <label class="block text-xs font-bold text-[#5C6D7B] mb-1.5">2. 地點與說明（必填）</label>
+        <input id="bor-location" type="text" placeholder="例：市府開會、XX里辦公處會勘" class="w-full px-4 py-3 border border-[#D8D3CA] rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#4D829E]" />
       </div>
 
-      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+      <div class="bg-[#F7F5F0] border border-[#E7E3DC] rounded-2xl p-3.5">
         <label class="flex items-center justify-between cursor-pointer">
           <div>
-            <p class="text-sm font-bold text-slate-800">勾選隔日歸還</p>
-            <p id="bor-return-date-preview" class="text-xs text-blue-600 font-medium mt-0.5"></p>
+            <p class="text-sm font-bold text-[#26323D]">勾選隔日歸還</p>
+            <p id="bor-return-date-preview" class="text-xs text-[#2E5E7A] font-semibold mt-0.5"></p>
           </div>
-          <input id="bor-next-day" type="checkbox" onchange="updateBorrowReturnPreview()" class="w-5 h-5 accent-blue-600 rounded" />
+          <input id="bor-next-day" type="checkbox" onchange="updateBorrowReturnPreview()" class="w-5 h-5 accent-[#2E5E7A] rounded" />
         </label>
       </div>
 
-      <button id="btn-submit-borrow" onclick="submitBorrow()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-base shadow-sm">確認借出</button>
+      <button id="btn-submit-borrow" onclick="submitBorrow()" class="w-full py-3.5 cta-ocean text-white font-bold rounded-2xl text-base active:scale-[0.99] transition">確認借出</button>
     </div>
   </div>
 
   <!-- 彈窗：多卡歸還選擇器 -->
-  <div id="pick-return-modal" class="fixed inset-0 z-30 hidden bg-slate-900/60 flex items-center justify-center p-4 no-print">
-    <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-3">
-      <h3 class="text-base font-bold text-slate-900">請選擇要歸還的卡片</h3>
+  <div id="pick-return-modal" class="fixed inset-0 z-30 hidden bg-[#26323D]/55 flex items-center justify-center p-5 no-print">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3 shadow-xl">
+      <h3 class="text-base font-bold text-[#26323D]">請選擇要歸還的卡片</h3>
       <div id="pick-return-list" class="space-y-2"></div>
-      <button onclick="closeModal('pick-return-modal')" class="w-full py-2.5 bg-slate-100 text-slate-600 font-bold rounded-xl text-sm">取消</button>
+      <button onclick="closeModal('pick-return-modal')" class="w-full py-2.5 bg-[#F4F1EC] text-[#5C6D7B] font-bold rounded-2xl text-sm">取消</button>
     </div>
   </div>
 
   <!-- 彈窗：歸還表單 -->
-  <div id="return-modal" class="fixed inset-0 z-30 hidden bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+  <div id="return-modal" class="fixed inset-0 z-30 hidden bg-[#26323D]/55 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between">
         <div>
-          <h2 id="ret-modal-title" class="text-lg font-bold text-slate-900">歸還卡片與金額回報</h2>
-          <p id="ret-card-subtitle" class="text-xs text-slate-500"></p>
+          <h2 id="ret-modal-title" class="text-lg font-bold text-[#26323D]">歸還卡片與金額回報</h2>
+          <p id="ret-card-subtitle" class="text-xs text-[#6B7A88]"></p>
         </div>
-        <button onclick="closeModal('return-modal')" class="text-slate-400 text-xl px-2">✕</button>
+        <button onclick="closeModal('return-modal')" class="text-[#8A98A5] text-xl px-2">✕</button>
       </div>
 
-      <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 flex justify-between items-center">
-        <span class="text-xs font-bold text-blue-700">借出前帳面餘額</span>
-        <span id="ret-before-bal" class="text-xl font-black text-blue-800"></span>
+      <div class="bg-[#FBF0E6] border border-[#F2D6BE] rounded-2xl p-3.5 flex justify-between items-center">
+        <span class="text-xs font-bold text-[#B55B2A]">借出前帳面餘額</span>
+        <span id="ret-before-bal" class="text-2xl font-black text-[#B55B2A]"></span>
       </div>
 
-      <!-- 雙模式切換 -->
-      <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-        <button id="ret-mode-spend" onclick="setReturnInputMode('spend')" class="py-2 rounded-lg bg-blue-600 text-white">填寫本次花費</button>
-        <button id="ret-mode-balance" onclick="setReturnInputMode('balance')" class="py-2 rounded-lg text-slate-600">填寫目前餘額</button>
+      <div class="grid grid-cols-2 gap-1 bg-[#F4F1EC] p-1 rounded-2xl text-xs font-bold">
+        <button id="ret-mode-spend" onclick="setReturnInputMode('spend')" class="py-2 rounded-xl bg-[#2E5E7A] text-white">填寫本次花費</button>
+        <button id="ret-mode-balance" onclick="setReturnInputMode('balance')" class="py-2 rounded-xl text-[#6B7A88]">填寫目前餘額</button>
       </div>
 
       <div>
-        <label id="ret-input-label" class="block text-xs font-bold text-slate-600 mb-1.5">本次花費金額（未使用請填 0）</label>
-        <input id="ret-amount-input" type="number" inputmode="numeric" oninput="recalcReturnPreview()" placeholder="0" class="w-full px-4 py-3 border border-slate-300 rounded-xl text-lg font-bold" />
-        <div id="ret-calc-preview" class="mt-2 text-sm font-bold text-slate-700 bg-slate-50 px-3 py-2 rounded-xl"></div>
-        <div id="ret-low-warning" class="hidden mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
-          ⚠️ 歸還後餘額將低於門檻，系統將自動鎖卡並通知管理員儲值。
+        <label id="ret-input-label" class="block text-xs font-bold text-[#5C6D7B] mb-1.5">本次花費金額（未使用請填 0）</label>
+        <input id="ret-amount-input" type="number" inputmode="numeric" oninput="recalcReturnPreview()" placeholder="0" class="w-full px-4 py-3 border border-[#D8D3CA] rounded-2xl text-lg font-bold focus:outline-none focus:ring-2 focus:ring-[#DF8652]" />
+        <div id="ret-calc-preview" class="mt-2 text-sm font-bold text-[#26323D] bg-[#F7F5F0] px-3.5 py-2.5 rounded-xl"></div>
+        <div id="ret-low-warning" class="hidden mt-2 text-xs text-[#B55B2A] bg-[#FBF0E6] border border-[#F2D6BE] px-3.5 py-2.5 rounded-xl">
+          ⚠️ 歸還後餘額低於門檻，系統將自動鎖卡並通知管理員儲值。
         </div>
         <p id="ret-error-msg" class="hidden mt-1.5 text-xs font-bold text-red-600"></p>
       </div>
 
       <details id="ret-note-details" class="text-xs">
-        <summary class="cursor-pointer text-slate-500 font-medium">＋ 有私人誤刷或異常狀況請點此備註（選填）</summary>
-        <input id="ret-note-input" type="text" placeholder="例：超商誤刷 35 元已繳現金給管理員" class="w-full mt-2 px-3 py-2.5 border border-slate-300 rounded-xl text-sm" />
+        <summary class="cursor-pointer text-[#6B7A88] font-medium">＋ 有私人誤刷或異常狀況請點此備註（選填）</summary>
+        <input id="ret-note-input" type="text" placeholder="例：超商誤刷 35 元已繳現金給管理員" class="w-full mt-2 px-3.5 py-2.5 border border-[#D8D3CA] rounded-2xl text-sm" />
       </details>
 
-      <button id="btn-submit-return" onclick="submitReturn()" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-base shadow-sm disabled:bg-slate-300">確認歸還</button>
+      <button id="btn-submit-return" onclick="submitReturn()" class="w-full py-3.5 cta-apricot text-white font-bold rounded-2xl text-base disabled:opacity-40 transition">確認歸還</button>
     </div>
   </div>
 
-  <!-- 彈窗：操作完成頁 -->
-  <div id="success-modal" class="fixed inset-0 z-40 hidden bg-slate-900/60 flex items-center justify-center p-4 no-print">
-    <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-xl">
-      <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto">✓</div>
-      <h3 id="suc-title" class="text-xl font-bold text-slate-900"></h3>
-      <p id="suc-desc" class="text-sm text-slate-600 whitespace-pre-line"></p>
+  <!-- 彈窗：完成提示 -->
+  <div id="success-modal" class="fixed inset-0 z-40 hidden bg-[#26323D]/55 flex items-center justify-center p-5 no-print">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-16 h-16 bg-[#FBF0E6] text-[#DF8652] rounded-full flex items-center justify-center mx-auto">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <h3 id="suc-title" class="text-xl font-extrabold text-[#26323D]"></h3>
+      <p id="suc-desc" class="text-sm text-[#5C6D7B] whitespace-pre-line leading-relaxed"></p>
       <div class="grid grid-cols-2 gap-2 pt-2">
-        <button onclick="closeModal('success-modal')" class="py-3 bg-slate-100 text-slate-700 font-bold rounded-xl text-sm">回首頁</button>
-        <button onclick="closeLiffWindow()" class="py-3 bg-blue-600 text-white font-bold rounded-xl text-sm">關閉視窗</button>
+        <button onclick="closeModal('success-modal')" class="py-3 bg-[#F4F1EC] text-[#26323D] font-bold rounded-2xl text-sm">回總覽</button>
+        <button onclick="closeLiffWindow()" class="py-3 cta-ocean text-white font-bold rounded-2xl text-sm">關閉視窗</button>
       </div>
     </div>
   </div>
 
   <script>
-    // ==========================================
-    // 已套用你的專屬設定
-    // ==========================================
     const CONFIG = {
       LIFF_ID: '2013040566-8iQ8tIj1',
       GAS_API_URL: 'https://script.google.com/macros/s/AKfycbx-Z1DW4FS2s0bryT_AnEdZ81fmRMc1hB8IMxZ_B4KtSzPWUR2Kq-t9yamlRHjTcc95/exec'
@@ -412,6 +525,7 @@
     const STATE = {
       profile: null,
       data: null,
+      currentView: 'home',
       selectedBorrowCard: null,
       selectedReason: '',
       returnContext: { card: null, qrToken: '', isForce: false, mode: 'spend', validSpend: null },
@@ -419,9 +533,6 @@
       lastReport: null
     };
 
-    // ==========================================
-    // 初始化與 API 呼叫
-    // ==========================================
     window.addEventListener('DOMContentLoaded', initApp);
 
     async function initApp() {
@@ -435,18 +546,20 @@
         STATE.profile = await liff.getProfile();
         await refreshData(true);
 
-        // 網址參數快速導流（?mode=borrow / ?mode=return / ?card=CARD-01）
         if (STATE.data && STATE.data.registered) {
           const urlParams = new URLSearchParams(window.location.search);
           const mode = urlParams.get('mode');
+          const tab = urlParams.get('tab');
           const directCard = urlParams.get('card');
-          if (directCard) {
-            handleScannedBorrowCard(directCard);
-          } else if (mode === 'borrow') {
-            startBorrowFlow();
-          } else if (mode === 'return') {
-            startReturnFlow();
-          }
+
+          if (tab === 'logs') switchView('logs');
+          else if (tab === 'guide') switchView('guide');
+          else if (tab === 'admin' && STATE.data.user.role === 'ADMIN') switchView('admin');
+          else switchView('home');
+
+          if (directCard) handleScannedBorrowCard(directCard);
+          else if (mode === 'borrow') startBorrowFlow();
+          else if (mode === 'return') startReturnFlow();
         }
       } catch (err) {
         hideLoading();
@@ -485,7 +598,7 @@
     }
 
     // ==========================================
-    // 首次本名綁定
+    // 首次綁定
     // ==========================================
     function openRegisterModal() {
       document.getElementById('reg-display-name').textContent = STATE.profile.displayName || '';
@@ -502,10 +615,7 @@
       if (!name) return showToast('請輸入您的真實姓名', true);
       showLoading('正在綁定身分...');
       try {
-        await callApi('registerUser', {
-          realName: name,
-          lineDisplayName: STATE.profile.displayName || ''
-        });
+        await callApi('registerUser', { realName: name, lineDisplayName: STATE.profile.displayName || '' });
         await refreshData();
         showToast('綁定完成！歡迎使用');
       } catch (err) {
@@ -515,104 +625,167 @@
     }
 
     // ==========================================
-    // 畫面渲染
+    // 頁面切換與渲染
     // ==========================================
+    function switchView(view) {
+      STATE.currentView = view;
+      ['home', 'logs', 'guide', 'admin'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+      });
+
+      const isHome = view === 'home';
+      document.getElementById('hdr-back-btn').classList.toggle('hidden', isHome);
+      document.getElementById('hdr-logo').classList.toggle('hidden', !isHome);
+      document.getElementById('hdr-role-badge').classList.toggle('hidden', !isHome);
+      document.getElementById('home-bottom-cta').classList.toggle('hidden', !isHome);
+
+      const titles = { home: '公務悠遊卡', logs: '我的借還紀錄', guide: '使用說明', admin: '管理後台' };
+      document.getElementById('hdr-title').textContent = titles[view] || '公務悠遊卡';
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
     function renderAll() {
       const d = STATE.data;
-      const roleLabels = { ADMIN: '管理員', DEPUTY: '職務代理人', USER: '一般同仁' };
-      document.getElementById('hdr-user-name').textContent = d.user.real_name;
-      document.getElementById('hdr-role-badge').textContent = roleLabels[d.user.role] || '一般同仁';
-      document.getElementById('home-threshold-hint').textContent = '低於 $' + d.publicParams.threshold + ' 自動停借';
+      const isAdmin = d.user.role === 'ADMIN';
 
-      const isAdmin = d.user.role === 'ADMIN' || d.user.role === 'DEPUTY';
-      document.getElementById('nav-admin-btn').classList.toggle('hidden', !isAdmin);
+      document.getElementById('hdr-role-badge').textContent = isAdmin ? '管理員' : '同仁';
+      document.getElementById('hdr-admin-btn').classList.toggle('hidden', !isAdmin);
 
       const hasLow = d.cards.some(c => c.status === 'LOW_BALANCE');
       document.getElementById('admin-low-dot').classList.toggle('hidden', !hasLow);
 
-      renderCardWall();
+      // 更新說明頁動態參數文字
+      document.getElementById('guide-threshold').textContent = '$' + d.publicParams.threshold;
+      document.getElementById('guide-evening-time').textContent = d.publicParams.remindTime;
+      document.getElementById('guide-morning-time').textContent = d.publicParams.morningRemindTime;
+
+      renderHomeOverview();
       renderMyLogs();
-      if (isAdmin && d.adminData) {
-        renderAdminSections();
-      }
+      if (isAdmin && d.adminData) renderAdminSections();
     }
 
-    function renderCardWall() {
+    function renderHomeOverview() {
       const d = STATE.data;
-      const wall = document.getElementById('card-wall');
-      const statusMeta = {
-        AVAILABLE: { border: 'border-l-emerald-500', badge: 'bg-emerald-100 text-emerald-700', label: '可借用' },
-        BORROWED: { border: 'border-l-blue-500', badge: 'bg-blue-100 text-blue-700', label: '借出中' },
-        LOW_BALANCE: { border: 'border-l-orange-500', badge: 'bg-orange-100 text-orange-700', label: '低水位停借' },
-        DISABLED: { border: 'border-l-slate-400', badge: 'bg-slate-200 text-slate-600', label: '停用/遺失' }
-      };
+      const activeCards = d.cards.filter(c => c.status !== 'DISABLED');
+      const availCards = activeCards.filter(c => c.status === 'AVAILABLE');
+      const myBorrowed = d.cards.filter(c => c.status === 'BORROWED' && c.current_holder_id === d.user.user_id);
 
-      wall.innerHTML = d.cards.map(c => {
-        const m = statusMeta[c.status] || statusMeta.DISABLED;
-        const subInfo = c.status === 'BORROWED'
-          ? `<p class="text-xs text-blue-700 font-medium mt-1">借用人：${esc(c.current_holder_name)}｜預計 ${esc(c.expected_return_date)} 歸還</p>`
-          : (c.status === 'LOW_BALANCE'
-            ? `<p class="text-xs text-orange-600 mt-1">餘額低於 $${d.publicParams.threshold}，待管理員儲值解鎖</p>`
-            : `<p class="text-xs text-slate-400 mt-1">卡號：${esc(c.easycard_no || c.card_id)}</p>`);
+      document.getElementById('hero-user-greet').textContent = 'Hi，' + d.user.real_name;
+      document.getElementById('hero-avail-count').textContent = `${availCards.length} / ${activeCards.length}`;
+      document.getElementById('hero-threshold-hint').textContent = `低於 $${d.publicParams.threshold} 自動停借`;
+
+      // 中段：個人借用狀態卡（仿龍寶寶中間白卡）
+      const holdingBox = document.getElementById('my-holding-box');
+      if (myBorrowed.length === 0) {
+        holdingBox.innerHTML = `
+          <div class="soft-card rounded-3xl py-7 px-5 text-center space-y-2">
+            <div class="w-12 h-12 rounded-full bg-[#FBF0E6] text-[#DF8652] flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <p class="text-sm font-bold text-[#26323D] pt-1">目前沒有待歸還卡片</p>
+            <p class="text-xs text-[#8A98A5]">點選下方按鈕即可掃描卡片背面借用</p>
+          </div>`;
+      } else {
+        holdingBox.innerHTML = `
+          <div class="bg-[#FBF0E6] border border-[#F2D6BE] rounded-3xl p-4 space-y-3">
+            ${myBorrowed.map(c => `
+              <div class="bg-white/85 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-sm font-extrabold text-[#26323D]">${esc(c.card_name)}</p>
+                  <p class="text-xs text-[#B55B2A] font-medium mt-0.5">預計 ${esc(c.expected_return_date)} 歸還｜借前餘額 $${c.balance}</p>
+                </div>
+                <button onclick="proceedScanReturnQrById('${esc(c.card_id)}')" class="px-4 py-2 cta-apricot text-white text-xs font-bold rounded-xl shrink-0">掃碼歸還</button>
+              </div>
+            `).join('')}
+          </div>`;
+      }
+
+      // 下段：所有卡片清單（仿龍寶寶成員列表白卡）
+      const wall = document.getElementById('card-wall');
+      wall.innerHTML = d.cards.map((c, idx) => {
+        const numBadge = String(idx + 1).padStart(2, '0');
+        let avatarCls = 'bg-[#EAF2F6] text-[#2E5E7A]';
+        let statusText = `<span class="text-[#2E7D6B] font-semibold">可借用</span>`;
+        let balCls = 'text-[#26323D]';
+
+        if (c.status === 'BORROWED') {
+          avatarCls = 'bg-[#2E5E7A] text-white';
+          statusText = `<span class="text-[#2E5E7A] font-semibold">${esc(c.current_holder_name)} 借用中</span> · 預計 ${esc(c.expected_return_date)}`;
+        } else if (c.status === 'LOW_BALANCE') {
+          avatarCls = 'bg-[#FBF0E6] text-[#DF8652]';
+          statusText = `<span class="text-[#C66D3A] font-semibold">低水位停借</span> · 待管理員儲值`;
+          balCls = 'text-[#DF8652]';
+        } else if (c.status === 'DISABLED') {
+          avatarCls = 'bg-[#ECEAE5] text-[#8A98A5]';
+          statusText = `<span class="text-[#8A98A5]">已停用／掛失</span>`;
+          balCls = 'text-[#8A98A5]';
+        }
 
         return `
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 border-l-4 ${m.border} flex items-center justify-between">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-base font-bold text-slate-900">${esc(c.card_name)}</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold ${m.badge}">${m.label}</span>
+          <div class="soft-card rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-full ${avatarCls} font-extrabold text-sm flex items-center justify-center shrink-0">${numBadge}</div>
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-[#26323D] truncate">${esc(c.card_name)}</p>
+                <p class="text-xs text-[#6B7A88] mt-0.5 truncate">${statusText}</p>
               </div>
-              ${subInfo}
             </div>
-            <div class="text-right">
-              <p class="text-[11px] text-slate-400">帳面餘額</p>
-              <p class="text-xl font-black ${c.status === 'LOW_BALANCE' ? 'text-orange-600' : 'text-slate-800'}">$${c.balance}</p>
+            <div class="text-right shrink-0">
+              <p class="text-base font-extrabold ${balCls} tabular-nums">$${c.balance}</p>
+              <p class="text-[10px] text-[#9AA6B2]">帳面餘額</p>
             </div>
           </div>`;
       }).join('');
 
-      const myBorrowed = d.cards.filter(c => c.status === 'BORROWED' && c.current_holder_id === d.user.user_id);
-      const retBtn = document.getElementById('btn-start-return');
-      const retLabel = document.getElementById('btn-return-label');
-      retBtn.disabled = myBorrowed.length === 0;
-      retLabel.textContent = myBorrowed.length > 0 ? `掃碼歸還（${myBorrowed.length} 張）` : '目前無借出中卡片';
+      // 底部懸浮按鈕區（未借卡顯示單一全寬大按鈕；借卡中提供雙膠囊鍵）
+      const ctaWrap = document.getElementById('bottom-cta-inner');
+      if (myBorrowed.length === 0) {
+        ctaWrap.innerHTML = `
+          <button onclick="startBorrowFlow()" class="w-full py-3.5 cta-ocean text-white font-bold rounded-2xl text-base active:scale-[0.99] transition flex items-center justify-center gap-2">
+            <span>＋ 掃碼借卡</span>
+          </button>`;
+      } else {
+        ctaWrap.innerHTML = `
+          <div class="grid grid-cols-2 gap-3">
+            <button onclick="startBorrowFlow()" class="py-3.5 cta-ocean text-white font-bold rounded-2xl text-sm active:scale-[0.98] transition">＋ 掃碼借卡</button>
+            <button onclick="startReturnFlow()" class="py-3.5 cta-apricot text-white font-bold rounded-2xl text-sm active:scale-[0.98] transition">↩ 掃碼歸還（${myBorrowed.length}）</button>
+          </div>`;
+      }
     }
 
     function renderMyLogs() {
       const logs = STATE.data.myLogs || [];
       const el = document.getElementById('my-logs-list');
       if (logs.length === 0) {
-        el.innerHTML = '<div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-400">尚無借還紀錄</div>';
+        el.innerHTML = '<div class="soft-card rounded-3xl p-10 text-center text-sm text-[#8A98A5]">尚無借還紀錄</div>';
         return;
       }
       el.innerHTML = logs.map(l => `
-        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex justify-between items-start gap-2">
-          <div class="space-y-0.5">
+        <div class="soft-card rounded-2xl p-4 flex justify-between items-start gap-3">
+          <div class="space-y-1 min-w-0">
             <div class="flex items-center gap-2">
-              <span class="text-sm font-bold text-slate-800">${esc(l.card_name)}</span>
-              <span class="text-[11px] px-2 py-0.5 rounded-full font-bold ${l.status === 'OPEN' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}">
+              <span class="text-sm font-bold text-[#26323D]">${esc(l.card_name)}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full font-bold ${l.status === 'OPEN' ? 'bg-[#FBF0E6] text-[#B55B2A]' : 'bg-[#EAF2F6] text-[#2E5E7A]'}">
                 ${l.status === 'OPEN' ? '借用中' : '已歸還'}
               </span>
             </div>
-            <p class="text-xs text-slate-600">${esc(l.reason_type)}｜${esc(l.location_detail)}</p>
-            <p class="text-[11px] text-slate-400">借出：${esc(String(l.borrow_time).substring(0, 16))}</p>
+            <p class="text-xs text-[#5C6D7B] truncate">${esc(l.reason_type)}｜${esc(l.location_detail)}</p>
+            <p class="text-[11px] text-[#9AA6B2]">借出：${esc(String(l.borrow_time).substring(0, 16))}</p>
           </div>
           <div class="text-right shrink-0">
             ${l.status === 'CLOSED'
-              ? `<p class="text-sm font-black text-slate-800">-$${l.spend_amount}</p><p class="text-[11px] text-slate-400">餘 $${l.balance_after}</p>`
-              : `<p class="text-xs font-bold text-blue-600">預計 ${esc(l.expected_return_date)}</p>`}
+              ? `<p class="text-sm font-extrabold text-[#26323D] tabular-nums">-$${l.spend_amount}</p><p class="text-[11px] text-[#8A98A5]">餘 $${l.balance_after}</p>`
+              : `<p class="text-xs font-bold text-[#DF8652]">預計 ${esc(l.expected_return_date)}</p>`}
           </div>
         </div>
       `).join('');
     }
 
     // ==========================================
-    // 借卡流程（掃描卡片 QR Code）
+    // 借卡流程
     // ==========================================
     async function scanQrCode() {
-      if (!liff.isInClient()) {
-        throw new Error('相機掃碼功能僅支援在手機 LINE 內開啟使用。');
-      }
+      if (!liff.isInClient()) throw new Error('相機掃碼功能僅支援在手機 LINE 內開啟使用。');
       try {
         const res = await liff.scanCodeV2();
         return res && res.value ? res.value.trim() : null;
@@ -626,8 +799,7 @@
       const s = String(raw || '').trim();
       try {
         if (s.startsWith('http')) {
-          const u = new URL(s);
-          const p = u.searchParams.get('card');
+          const p = new URL(s).searchParams.get('card');
           if (p) return p.trim();
         }
       } catch (e) {}
@@ -646,18 +818,12 @@
 
     function handleScannedBorrowCard(cardId) {
       const card = STATE.data.cards.find(c => c.card_id === cardId);
-      if (!card) {
-        return showToast('掃描的不是有效的公務悠遊卡 QR Code（' + cardId + '）', true);
-      }
-      if (card.status === 'BORROWED') {
-        return showToast(card.card_name + ' 目前由「' + card.current_holder_name + '」借用中', true);
-      }
+      if (!card) return showToast('掃描的不是有效的公務悠遊卡 QR Code（' + cardId + '）', true);
+      if (card.status === 'BORROWED') return showToast(card.card_name + ' 目前由「' + card.current_holder_name + '」借用中', true);
       if (card.status === 'LOW_BALANCE' || Number(card.balance) < STATE.data.publicParams.threshold) {
         return showToast(card.card_name + ' 餘額低於 $' + STATE.data.publicParams.threshold + ' 暫停外借，請改借其他卡片', true);
       }
-      if (card.status !== 'AVAILABLE') {
-        return showToast(card.card_name + ' 目前已停用或掛失，無法借用', true);
-      }
+      if (card.status !== 'AVAILABLE') return showToast(card.card_name + ' 目前已停用或掛失，無法借用', true);
       openBorrowModal(card);
     }
 
@@ -665,44 +831,34 @@
       STATE.selectedBorrowCard = card;
       const reasons = STATE.data.publicParams.quickReasons;
       STATE.selectedReason = reasons[0] || '其他';
-
       document.getElementById('bor-card-name').textContent = card.card_name;
       document.getElementById('bor-card-balance').textContent = '$' + card.balance;
       document.getElementById('bor-location').value = '';
       document.getElementById('bor-next-day').checked = false;
-
       renderReasonPills();
       updateBorrowReturnPreview();
       document.getElementById('borrow-modal').classList.remove('hidden');
     }
 
     function renderReasonPills() {
-      const wrap = document.getElementById('bor-reasons-wrap');
-      wrap.innerHTML = STATE.data.publicParams.quickReasons.map(r => {
+      document.getElementById('bor-reasons-wrap').innerHTML = STATE.data.publicParams.quickReasons.map(r => {
         const active = r === STATE.selectedReason;
-        return `<button type="button" onclick="selectReason('${esc(r)}')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-300'}">${esc(r)}</button>`;
+        return `<button type="button" onclick="selectReason('${esc(r)}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-[#2E5E7A] text-white border-[#2E5E7A]' : 'bg-white text-[#5C6D7B] border-[#D8D3CA]'}">${esc(r)}</button>`;
       }).join('');
     }
 
-    function selectReason(r) {
-      STATE.selectedReason = r;
-      renderReasonPills();
-    }
+    function selectReason(r) { STATE.selectedReason = r; renderReasonPills(); }
 
     function updateBorrowReturnPreview() {
       const isNext = document.getElementById('bor-next-day').checked;
-      const el = document.getElementById('bor-return-date-preview');
-      if (isNext) {
-        el.textContent = '預計歸還：' + STATE.data.nextWorkday + '（已自動避開週末與國定假日）';
-      } else {
-        el.textContent = '預計歸還：今日（' + STATE.data.today + '）下班前';
-      }
+      document.getElementById('bor-return-date-preview').textContent = isNext
+        ? '預計歸還：' + STATE.data.nextWorkday + '（已自動避開週末與國定假日）'
+        : '預計歸還：今日（' + STATE.data.today + '）下班前';
     }
 
     async function submitBorrow() {
       const loc = document.getElementById('bor-location').value.trim();
       if (!loc) return showToast('請填寫公出地點或說明', true);
-
       const btn = document.getElementById('btn-submit-borrow');
       btn.disabled = true;
       showLoading('正在登記借用...');
@@ -725,7 +881,7 @@
     }
 
     // ==========================================
-    // 歸還流程（掃描桌上定點 QR Code）
+    // 歸還流程
     // ==========================================
     function startReturnFlow() {
       const myBorrowed = STATE.data.cards.filter(c => c.status === 'BORROWED' && c.current_holder_id === STATE.data.user.user_id);
@@ -733,11 +889,10 @@
       if (myBorrowed.length === 1) {
         proceedScanReturnQr(myBorrowed[0]);
       } else {
-        const list = document.getElementById('pick-return-list');
-        list.innerHTML = myBorrowed.map(c => `
-          <button onclick="pickCardForReturn('${esc(c.card_id)}')" class="w-full p-3.5 text-left bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl flex justify-between items-center">
-            <span class="font-bold text-slate-800">${esc(c.card_name)}</span>
-            <span class="text-xs text-blue-700 font-bold">餘額 $${c.balance}</span>
+        document.getElementById('pick-return-list').innerHTML = myBorrowed.map(c => `
+          <button onclick="pickCardForReturn('${esc(c.card_id)}')" class="w-full p-3.5 text-left bg-[#FBF0E6] hover:bg-[#F6E2CF] border border-[#F2D6BE] rounded-2xl flex justify-between items-center">
+            <span class="font-bold text-[#26323D]">${esc(c.card_name)}</span>
+            <span class="text-xs text-[#B55B2A] font-bold">借前餘額 $${c.balance}</span>
           </button>
         `).join('');
         document.getElementById('pick-return-modal').classList.remove('hidden');
@@ -746,6 +901,10 @@
 
     function pickCardForReturn(cardId) {
       closeModal('pick-return-modal');
+      proceedScanReturnQrById(cardId);
+    }
+
+    function proceedScanReturnQrById(cardId) {
       const card = STATE.data.cards.find(c => c.card_id === cardId);
       if (card) proceedScanReturnQr(card);
     }
@@ -779,11 +938,9 @@
     function setReturnInputMode(mode) {
       STATE.returnContext.mode = mode;
       const isSpend = mode === 'spend';
-      document.getElementById('ret-mode-spend').className = isSpend ? 'py-2 rounded-lg bg-blue-600 text-white' : 'py-2 rounded-lg text-slate-600';
-      document.getElementById('ret-mode-balance').className = !isSpend ? 'py-2 rounded-lg bg-blue-600 text-white' : 'py-2 rounded-lg text-slate-600';
-      document.getElementById('ret-input-label').textContent = isSpend
-        ? '本次花費金額（未使用請填 0）'
-        : '出站時看到的卡片目前餘額';
+      document.getElementById('ret-mode-spend').className = isSpend ? 'py-2 rounded-xl bg-[#2E5E7A] text-white' : 'py-2 rounded-xl text-[#6B7A88]';
+      document.getElementById('ret-mode-balance').className = !isSpend ? 'py-2 rounded-xl bg-[#2E5E7A] text-white' : 'py-2 rounded-xl text-[#6B7A88]';
+      document.getElementById('ret-input-label').textContent = isSpend ? '本次花費金額（未使用請填 0）' : '出站時看到的卡片目前餘額';
       document.getElementById('ret-amount-input').value = '';
       recalcReturnPreview();
     }
@@ -816,13 +973,8 @@
       }
 
       let spend, after;
-      if (ctx.mode === 'spend') {
-        spend = num;
-        after = before - spend;
-      } else {
-        after = num;
-        spend = before - after;
-      }
+      if (ctx.mode === 'spend') { spend = num; after = before - spend; }
+      else { after = num; spend = before - after; }
 
       if (spend < 0 || after < 0) {
         errEl.textContent = ctx.mode === 'spend'
@@ -836,9 +988,7 @@
 
       ctx.validSpend = spend;
       previewEl.textContent = `本次花費 $${spend} → 歸還後餘額 $${after}`;
-      if (after < STATE.data.publicParams.threshold) {
-        warnEl.classList.remove('hidden');
-      }
+      if (after < STATE.data.publicParams.threshold) warnEl.classList.remove('hidden');
       btn.disabled = false;
     }
 
@@ -849,8 +999,7 @@
       btn.disabled = true;
       showLoading('正在完成歸還結案...');
       try {
-        const action = ctx.isForce ? 'adminForceReturn' : 'returnCard';
-        const res = await callApi(action, {
+        const res = await callApi(ctx.isForce ? 'adminForceReturn' : 'returnCard', {
           cardId: ctx.card.card_id,
           qrToken: ctx.qrToken,
           spendAmount: ctx.validSpend,
@@ -858,7 +1007,7 @@
         });
         closeModal('return-modal');
         await refreshData();
-        const extra = res.isLowBalance ? '\n\n⚠️ 餘額已低於門檻，系統已自動鎖卡並私訊管理員。' : '';
+        const extra = res.isLowBalance ? '\n\n⚠️ 餘額已低於門檻，系統已自動鎖卡並通知管理員。' : '';
         showSuccessModal('歸還完成！', `${res.cardName}\n本次申報花費：$${res.spendAmount}\n最新帳面餘額：$${res.balanceAfter}${extra}`);
       } catch (err) {
         showToast(err.message, true);
@@ -869,7 +1018,7 @@
     }
 
     // ==========================================
-    // 管理員後台渲染與操作
+    // 管理後台渲染與操作
     // ==========================================
     function renderAdminSections() {
       const d = STATE.data;
@@ -880,110 +1029,106 @@
       updateFinanceCardPreview();
 
       document.getElementById('admin-cards-control').innerHTML = d.cards.map(c => `
-        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+        <div class="p-3.5 bg-[#F7F5F0] rounded-2xl border border-[#E7E3DC] flex items-center justify-between gap-2">
           <div>
-            <p class="text-sm font-bold text-slate-800">${esc(c.card_name)} <span class="text-xs font-normal text-slate-500">($${c.balance})</span></p>
-            <p class="text-xs text-slate-500">${c.status === 'BORROWED' ? '借用人：' + esc(c.current_holder_name) : '狀態：' + c.status}</p>
+            <p class="text-sm font-bold text-[#26323D]">${esc(c.card_name)} <span class="text-xs font-normal text-[#6B7A88]">($${c.balance})</span></p>
+            <p class="text-xs text-[#6B7A88]">${c.status === 'BORROWED' ? '借用人：' + esc(c.current_holder_name) : '狀態：' + c.status}</p>
           </div>
-          <div class="flex gap-1.5">
+          <div>
             ${c.status === 'BORROWED'
-              ? `<button onclick="openForceReturn('${esc(c.card_id)}')" class="px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg">強制代還</button>`
-              : `<button onclick="toggleCardDisable('${esc(c.card_id)}')" class="px-3 py-1.5 ${c.status === 'DISABLED' ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'} text-xs font-bold rounded-lg">${c.status === 'DISABLED' ? '恢復啟用' : '停用/掛失'}</button>`}
+              ? `<button onclick="openForceReturn('${esc(c.card_id)}')" class="px-3 py-1.5 bg-[#DF8652] text-white text-xs font-bold rounded-xl">強制代還</button>`
+              : `<button onclick="toggleCardDisable('${esc(c.card_id)}')" class="px-3 py-1.5 ${c.status === 'DISABLED' ? 'bg-[#2E5E7A] text-white' : 'bg-[#E5E1D8] text-[#26323D]'} text-xs font-bold rounded-xl">${c.status === 'DISABLED' ? '恢復啟用' : '停用/掛失'}</button>`}
           </div>
         </div>
       `).join('');
 
-      document.getElementById('rep-card-select').innerHTML =
-        `<option value="ALL">全部卡片</option>` + cardOpts;
+      document.getElementById('rep-card-select').innerHTML = `<option value="ALL">全部卡片</option>` + cardOpts;
 
       document.getElementById('set-return-token-text').textContent = adm.returnQrToken;
       renderQrInto('return-qr-box', adm.returnQrToken, 180);
 
-      const cardQrGrid = document.getElementById('card-qrs-grid');
-      cardQrGrid.innerHTML = d.cards.map(c => `
-        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-col items-center gap-2">
-          <p class="text-xs font-bold text-slate-800">${esc(c.card_name)}</p>
-          <div id="qr-${esc(c.card_id)}" class="p-1.5 bg-white rounded-lg border border-slate-200"></div>
-          <button onclick="downloadQr('qr-${esc(c.card_id)}', '${esc(c.card_name)}_借用碼')" class="w-full py-1.5 bg-slate-800 text-white text-[11px] font-bold rounded-lg">下載列印</button>
+      document.getElementById('card-qrs-grid').innerHTML = d.cards.map(c => `
+        <div class="p-3 bg-[#F7F5F0] border border-[#E7E3DC] rounded-2xl flex flex-col items-center gap-2">
+          <p class="text-xs font-bold text-[#26323D]">${esc(c.card_name)}</p>
+          <div id="qr-${esc(c.card_id)}" class="p-1.5 bg-white rounded-xl border border-[#E7E3DC]"></div>
+          <button onclick="downloadQr('qr-${esc(c.card_id)}', '${esc(c.card_name)}_借用碼')" class="w-full py-1.5 bg-[#26323D] text-white text-[11px] font-bold rounded-xl">下載列印</button>
         </div>
       `).join('');
       d.cards.forEach(c => renderQrInto('qr-' + c.card_id, c.card_id, 110));
 
       document.getElementById('param-threshold').value = d.publicParams.threshold;
       document.getElementById('param-remind-time').value = d.publicParams.remindTime;
+      document.getElementById('param-morning-time').value = d.publicParams.morningRemindTime;
       document.getElementById('param-reasons').value = d.publicParams.quickReasons.join(',');
-      document.getElementById('param-group-status').textContent = adm.targetGroupId ? '已綁定 (' + adm.targetGroupId.substring(0, 8) + '...)' : '尚未綁定（請於群組輸入關鍵字）';
+      document.getElementById('param-group-status').textContent = adm.targetGroupId
+        ? '已綁定 (' + adm.targetGroupId.substring(0, 8) + '...)'
+        : '尚未綁定（於群組輸入關鍵字即自動綁定）';
 
       const holEl = document.getElementById('holidays-list');
       holEl.innerHTML = adm.holidays.length === 0
-        ? '<p class="text-xs text-slate-400 py-3 text-center">尚無登錄假日</p>'
+        ? '<p class="text-xs text-[#8A98A5] py-3 text-center">尚無登錄假日</p>'
         : adm.holidays.map(h => `
           <div class="py-2 flex items-center justify-between text-xs">
-            <div><span class="font-mono font-bold text-slate-800">${esc(h.holiday_date)}</span> <span class="text-slate-600 ml-1">${esc(h.name)}</span></div>
-            <button onclick="deleteHoliday('${esc(h.holiday_date)}')" class="text-red-500 font-bold px-2">刪除</button>
+            <div><span class="font-mono font-bold text-[#26323D]">${esc(h.holiday_date)}</span> <span class="text-[#5C6D7B] ml-1">${esc(h.name)}</span></div>
+            <button onclick="deleteHoliday('${esc(h.holiday_date)}')" class="text-[#C66D3A] font-bold px-2">刪除</button>
           </div>
         `).join('');
 
-      const roleTags = {
-        ADMIN: '<span class="px-2 py-0.5 bg-red-100 text-red-700 rounded-full text-[11px] font-bold">管理員</span>',
-        DEPUTY: '<span class="px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full text-[11px] font-bold">代理人</span>',
-        USER: '<span class="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full text-[11px] font-bold">同仁</span>'
-      };
-      document.getElementById('members-list').innerHTML = adm.members.map(m => `
-        <div class="py-3 flex items-center justify-between gap-2">
-          <div>
-            <div class="flex items-center gap-1.5">
-              <span class="text-sm font-bold ${m.is_active ? 'text-slate-800' : 'text-slate-400 line-through'}">${esc(m.real_name)}</span>
-              ${roleTags[m.role] || ''}
+      document.getElementById('members-list').innerHTML = adm.members.map(m => {
+        const isAdm = m.role === 'ADMIN';
+        const roleTag = isAdm
+          ? '<span class="px-2 py-0.5 bg-[#FBF0E6] text-[#B55B2A] rounded-full text-[11px] font-bold">管理員</span>'
+          : '<span class="px-2 py-0.5 bg-[#F0ECE4] text-[#6B7A88] rounded-full text-[11px] font-bold">同仁</span>';
+        return `
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-bold truncate ${m.is_active ? 'text-[#26323D]' : 'text-[#9AA6B2] line-through'}">${esc(m.real_name)}</span>
+                ${roleTag}
+              </div>
+              <p class="text-[11px] text-[#8A98A5] truncate">LINE：${esc(m.line_display_name)}</p>
             </div>
-            <p class="text-[11px] text-slate-400">LINE：${esc(m.line_display_name)}</p>
-          </div>
-          <div class="flex gap-1.5 shrink-0">
-            <button onclick="editMemberName('${esc(m.user_id)}', '${esc(m.real_name)}')" class="px-2 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs">改名</button>
-            ${m.role !== 'ADMIN' ? `
-              <button onclick="toggleDeputy('${esc(m.user_id)}', '${m.role}')" class="px-2 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-xs">${m.role === 'DEPUTY' ? '取消代理' : '設代理人'}</button>
-              <button onclick="toggleMemberActive('${esc(m.user_id)}', ${m.is_active})" class="px-2 py-1 ${m.is_active ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'} rounded-lg text-xs">${m.is_active ? '停權' : '啟用'}</button>
-            ` : ''}
-          </div>
-        </div>
-      `).join('');
+            <div class="flex gap-1.5 shrink-0">
+              <button onclick="editMemberName('${esc(m.user_id)}', '${esc(m.real_name)}')" class="px-2 py-1 bg-[#F4F1EC] text-[#26323D] rounded-lg text-xs font-medium">改名</button>
+              <button onclick="toggleAdminRole('${esc(m.user_id)}', '${m.role}')" class="px-2 py-1 ${isAdm ? 'bg-[#FBF0E6] text-[#B55B2A]' : 'bg-[#EAF2F6] text-[#2E5E7A]'} rounded-lg text-xs font-bold">${isAdm ? '取消管理員' : '設為管理員'}</button>
+              <button onclick="toggleMemberActive('${esc(m.user_id)}', ${m.is_active})" class="px-2 py-1 ${m.is_active ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'} rounded-lg text-xs font-medium">${m.is_active ? '停權' : '啟用'}</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
 
-      const transferBox = document.getElementById('transfer-admin-box');
-      if (d.user.role === 'ADMIN') {
-        transferBox.classList.remove('hidden');
-        const candidates = adm.members.filter(m => m.is_active && m.user_id !== d.user.user_id);
-        document.getElementById('transfer-target-select').innerHTML = candidates.length > 0
-          ? candidates.map(m => `<option value="${esc(m.user_id)}">${esc(m.real_name)}（${esc(m.line_display_name)}）</option>`).join('')
-          : '<option value="">尚無其他已綁定同仁可移交</option>';
-      } else {
-        transferBox.classList.add('hidden');
-      }
+    function switchAdminSub(sub) {
+      ['finance', 'report', 'settings', 'members'].forEach(s => {
+        document.getElementById('admin-sub-' + s).classList.toggle('hidden', s !== sub);
+      });
+      document.querySelectorAll('.admin-sub-btn').forEach(btn => {
+        const active = btn.dataset.sub === sub;
+        btn.className = active
+          ? 'admin-sub-btn py-2 rounded-xl bg-white text-[#2E5E7A] shadow-xs'
+          : 'admin-sub-btn py-2 rounded-xl text-[#6B7A88]';
+      });
     }
 
     function setFinanceMode(mode) {
       STATE.financeMode = mode;
       const isTopup = mode === 'topup';
-      document.getElementById('fin-mode-topup').className = isTopup ? 'flex-1 py-2 rounded-lg bg-emerald-600 text-white' : 'flex-1 py-2 rounded-lg text-slate-600';
-      document.getElementById('fin-mode-adjust').className = !isTopup ? 'flex-1 py-2 rounded-lg bg-amber-600 text-white' : 'flex-1 py-2 rounded-lg text-slate-600';
+      document.getElementById('fin-mode-topup').className = isTopup ? 'flex-1 py-2 rounded-xl bg-[#2E5E7A] text-white' : 'flex-1 py-2 rounded-xl text-[#6B7A88]';
+      document.getElementById('fin-mode-adjust').className = !isTopup ? 'flex-1 py-2 rounded-xl bg-[#DF8652] text-white' : 'flex-1 py-2 rounded-xl text-[#6B7A88]';
       document.getElementById('fin-topup-fields').classList.toggle('hidden', !isTopup);
       document.getElementById('fin-adjust-fields').classList.toggle('hidden', isTopup);
       updateAdjustPreview();
     }
 
     function updateFinanceCardPreview() {
-      const cardId = document.getElementById('fin-card-select').value;
-      const c = STATE.data.cards.find(x => x.card_id === cardId);
+      const c = STATE.data.cards.find(x => x.card_id === document.getElementById('fin-card-select').value);
       document.getElementById('fin-current-bal').textContent = c ? `目前系統帳面餘額：$${c.balance}` : '';
       updateAdjustPreview();
     }
 
-    function setTopupQuick(amt) {
-      document.getElementById('fin-topup-amount').value = amt;
-    }
+    function setTopupQuick(amt) { document.getElementById('fin-topup-amount').value = amt; }
 
     function updateAdjustPreview() {
-      const cardId = document.getElementById('fin-card-select').value;
-      const c = STATE.data.cards.find(x => x.card_id === cardId);
+      const c = STATE.data.cards.find(x => x.card_id === document.getElementById('fin-card-select').value);
       const raw = document.getElementById('fin-adjust-actual').value.trim();
       const el = document.getElementById('fin-adjust-preview');
       if (!c || raw === '') { el.textContent = ''; return; }
@@ -1004,8 +1149,7 @@
         await refreshData();
         showToast(`儲值成功！最新餘額 $${res.newBalance}` + (res.unlocked ? '（已自動解除停借）' : ''));
       } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
+        hideLoading(); showToast(err.message, true);
       }
     }
 
@@ -1023,8 +1167,7 @@
         await refreshData();
         showToast(`校帳完成！調整 ${res.delta > 0 ? '+' : ''}$${res.delta}，最新餘額 $${res.newBalance}`);
       } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
+        hideLoading(); showToast(err.message, true);
       }
     }
 
@@ -1041,24 +1184,23 @@
         await refreshData();
         showToast('卡片狀態已更新');
       } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
+        hideLoading(); showToast(err.message, true);
       }
     }
 
     function toggleCustomDateInputs() {
-      const isCustom = document.getElementById('rep-range-mode').value === 'custom';
-      document.getElementById('rep-custom-dates').classList.toggle('hidden', !isCustom);
+      document.getElementById('rep-custom-dates').classList.toggle('hidden', document.getElementById('rep-range-mode').value !== 'custom');
     }
 
     async function loadReport() {
-      const cardId = document.getElementById('rep-card-select').value;
-      const rangeMode = document.getElementById('rep-range-mode').value;
-      const startDate = document.getElementById('rep-start-date').value;
-      const endDate = document.getElementById('rep-end-date').value;
       showLoading('彙整核銷對帳清冊...');
       try {
-        const res = await callApi('adminGetReport', { cardId, rangeMode, startDate, endDate });
+        const res = await callApi('adminGetReport', {
+          cardId: document.getElementById('rep-card-select').value,
+          rangeMode: document.getElementById('rep-range-mode').value,
+          startDate: document.getElementById('rep-start-date').value,
+          endDate: document.getElementById('rep-end-date').value
+        });
         STATE.lastReport = res;
         renderReportResult(res);
       } catch (err) {
@@ -1076,26 +1218,25 @@
       const s = res.summary;
       sumEl.classList.remove('hidden');
       const balLine = s.openingBalance !== null
-        ? `<div class="font-bold text-blue-800 pt-1 border-t border-slate-200">驗算：前期 $${s.openingBalance} + 儲值 $${s.totalTopup} - 花費 $${s.totalSpend} ${s.totalAdjust >= 0 ? '+' : '-'} 校正 $${Math.abs(s.totalAdjust)} = 期末 $${s.closingBalance}</div>`
+        ? `<div class="font-bold text-[#2E5E7A] pt-1 border-t border-[#E7E3DC]">驗算：前期 $${s.openingBalance} + 儲值 $${s.totalTopup} - 花費 $${s.totalSpend} ${s.totalAdjust >= 0 ? '+' : '-'} 校正 $${Math.abs(s.totalAdjust)} = 期末 $${s.closingBalance}</div>`
         : '';
       sumEl.innerHTML = `
         <div class="grid grid-cols-3 gap-2 text-center">
-          <div><span class="text-slate-500">本期儲值</span><p class="font-bold text-emerald-700 text-sm">+$${s.totalTopup}</p></div>
-          <div><span class="text-slate-500">公務花費</span><p class="font-bold text-slate-800 text-sm">-$${s.totalSpend}</p></div>
-          <div><span class="text-slate-500">餘額校正</span><p class="font-bold text-amber-700 text-sm">${s.totalAdjust >= 0 ? '+' : ''}$${s.totalAdjust}</p></div>
+          <div><span class="text-[#6B7A88]">本期儲值</span><p class="font-bold text-[#2E7D6B] text-sm">+$${s.totalTopup}</p></div>
+          <div><span class="text-[#6B7A88]">公務花費</span><p class="font-bold text-[#26323D] text-sm">-$${s.totalSpend}</p></div>
+          <div><span class="text-[#6B7A88]">餘額校正</span><p class="font-bold text-[#C66D3A] text-sm">${s.totalAdjust >= 0 ? '+' : ''}$${s.totalAdjust}</p></div>
         </div>
-        ${balLine}
-      `;
+        ${balLine}`;
 
       const wrap = document.getElementById('rep-table-wrap');
       if (res.items.length === 0) {
-        wrap.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">此區間無任何已結案紀錄</p>';
+        wrap.innerHTML = '<p class="text-xs text-[#8A98A5] text-center py-6">此區間無任何已結案紀錄</p>';
         return;
       }
       wrap.innerHTML = `
         <table class="w-full text-xs text-left border-collapse">
           <thead>
-            <tr class="border-b border-slate-300 text-slate-600 bg-slate-50">
+            <tr class="border-b border-[#D8D3CA] text-[#5C6D7B] bg-[#F7F5F0]">
               <th class="py-2 px-1.5">日期時間</th>
               <th class="py-2 px-1.5">卡片/人員</th>
               <th class="py-2 px-1.5">事由與地點</th>
@@ -1103,19 +1244,18 @@
               <th class="py-2 px-1.5 text-right">結餘</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100">
+          <tbody class="divide-y divide-[#F0ECE4]">
             ${res.items.map(it => `
               <tr>
                 <td class="py-2 px-1.5 font-mono text-[11px] whitespace-nowrap">${esc(it.time.substring(5, 16))}</td>
-                <td class="py-2 px-1.5 whitespace-nowrap"><b>${esc(it.cardName)}</b><br><span class="text-slate-500">${esc(it.actor)}</span></td>
+                <td class="py-2 px-1.5 whitespace-nowrap"><b>${esc(it.cardName)}</b><br><span class="text-[#6B7A88]">${esc(it.actor)}</span></td>
                 <td class="py-2 px-1.5"><span class="font-bold">[${esc(it.typeLabel)}]</span> ${esc(it.detail)}</td>
-                <td class="py-2 px-1.5 text-right font-bold whitespace-nowrap ${it.delta > 0 ? 'text-emerald-700' : 'text-slate-800'}">${it.delta > 0 ? '+' : ''}${it.delta}</td>
+                <td class="py-2 px-1.5 text-right font-bold whitespace-nowrap ${it.delta > 0 ? 'text-[#2E7D6B]' : 'text-[#26323D]'}">${it.delta > 0 ? '+' : ''}${it.delta}</td>
                 <td class="py-2 px-1.5 text-right font-mono">$${it.balanceAfter}</td>
               </tr>
             `).join('')}
           </tbody>
-        </table>
-      `;
+        </table>`;
     }
 
     function copyReportText() {
@@ -1141,28 +1281,25 @@
       const canvas = box.querySelector('canvas');
       const img = box.querySelector('img');
       const dataUrl = canvas ? canvas.toDataURL('image/png') : (img && img.src ? img.src : '');
-      if (!dataUrl) return showToast('請改用電腦瀏覽器開啟下載或直接截圖列印', true);
+      if (!dataUrl) return showToast('請改用電腦瀏覽器下載或直接截圖列印', true);
       const link = document.createElement('a');
       link.download = filename + '.png';
       link.href = dataUrl;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      if (liff.isInClient()) {
-        showToast('若 LINE 內建瀏覽器未自動下載，建議改用電腦開同一網址下載列印');
-      }
+      if (liff.isInClient()) showToast('若手機未自動下載，建議用電腦開同網址下載列印');
     }
 
     async function resetReturnQr() {
-      if (!confirm('確定要重設桌上歸還 QR Code 嗎？重設後舊版桌碼將立即失效，須重新列印張貼。')) return;
-      showLoading('重設歸還驗證碼...');
+      if (!confirm('確定重設桌上歸還 QR Code 嗎？舊版桌碼將立即失效。')) return;
+      showLoading('重設驗證碼...');
       try {
         await callApi('adminResetReturnQr');
         await refreshData();
-        showToast('已產生新版歸還 QR Code，請下載列印替換');
+        showToast('已產生新版歸還 QR Code');
       } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
+        hideLoading(); showToast(err.message, true);
       }
     }
 
@@ -1172,26 +1309,25 @@
         await callApi('adminSaveParams', {
           threshold: document.getElementById('param-threshold').value,
           remindTime: document.getElementById('param-remind-time').value,
+          morningRemindTime: document.getElementById('param-morning-time').value,
           quickReasons: document.getElementById('param-reasons').value
         });
         await refreshData();
         showToast('系統參數已更新');
       } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
+        hideLoading(); showToast(err.message, true);
       }
     }
 
     async function clearTargetGroup() {
-      if (!confirm('清除後，請於新的公務群組輸入關鍵字以重新自動綁定群組。確定清除？')) return;
+      if (!confirm('清除後，請於目標群組輸入關鍵字重新自動綁定。確定清除？')) return;
       showLoading('清除群組綁定...');
       try {
         await callApi('adminSaveParams', { clearGroupId: true });
         await refreshData();
         showToast('已清除群組綁定');
       } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
+        hideLoading(); showToast(err.message, true);
       }
     }
 
@@ -1207,8 +1343,7 @@
         await refreshData();
         showToast('已新增假日');
       } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
+        hideLoading(); showToast(err.message, true);
       }
     }
 
@@ -1227,8 +1362,7 @@
         await refreshData();
         showToast(`成功匯入 ${res.added} 筆假日`);
       } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
+        hideLoading(); showToast(err.message, true);
       }
     }
 
@@ -1239,8 +1373,7 @@
         await refreshData();
         showToast('已刪除 ' + holidayDate);
       } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
+        hideLoading(); showToast(err.message, true);
       }
     }
 
@@ -1253,103 +1386,51 @@
         await refreshData();
         showToast('姓名已更新');
       } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
+        hideLoading(); showToast(err.message, true);
       }
     }
 
-    async function toggleDeputy(targetUserId, currentRole) {
-      const nextRole = currentRole === 'DEPUTY' ? 'USER' : 'DEPUTY';
-      showLoading('更新代理人權限...');
+    async function toggleAdminRole(targetUserId, currentRole) {
+      const nextRole = currentRole === 'ADMIN' ? 'USER' : 'ADMIN';
+      if (nextRole === 'USER' && !confirm('確定取消此人的管理員權限嗎？')) return;
+      showLoading('更新管理員權限...');
       try {
         await callApi('adminUpdateMember', { targetUserId, role: nextRole });
         await refreshData();
-        showToast(nextRole === 'DEPUTY' ? '已指定為職務代理人' : '已取消代理人權限');
+        if (targetUserId === STATE.profile.userId && nextRole === 'USER') switchView('home');
+        showToast(nextRole === 'ADMIN' ? '已設為共同管理員' : '已取消管理員權限');
       } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
+        hideLoading(); showToast(err.message, true);
       }
     }
 
     async function toggleMemberActive(targetUserId, currentActive) {
-      if (!confirm(currentActive ? '確定停權此離職或異動同仁？' : '確定重新啟用此同仁？')) return;
+      if (!confirm(currentActive ? '確定停權此同仁？' : '確定重新啟用此同仁？')) return;
       showLoading('更新帳號狀態...');
       try {
         await callApi('adminUpdateMember', { targetUserId, isActive: !currentActive });
         await refreshData();
         showToast('已更新成員狀態');
       } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
-      }
-    }
-
-    async function submitTransferAdmin() {
-      const targetUserId = document.getElementById('transfer-target-select').value;
-      if (!targetUserId) return showToast('請選擇移交對象', true);
-      if (!confirm('確定要正式移交管理員權限嗎？送出後您將立刻失去最高管理員身分！')) return;
-      showLoading('正在移交權限...');
-      try {
-        const res = await callApi('adminTransferAdmin', { targetUserId });
-        await refreshData();
-        switchTab('home');
-        showToast(`已成功移交管理員權限給「${res.newAdminName}」`);
-      } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
+        hideLoading(); showToast(err.message, true);
       }
     }
 
     // ==========================================
-    // 導覽與共用 UI 工具
+    // 共用工具
     // ==========================================
-    function switchTab(tab) {
-      ['home', 'logs', 'admin'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
-      });
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tab;
-        btn.classList.toggle('text-blue-700', active);
-        btn.classList.toggle('font-bold', active);
-        btn.classList.toggle('text-slate-400', !active);
-      });
-    }
-
-    function switchAdminSub(sub) {
-      ['finance', 'report', 'settings', 'members'].forEach(s => {
-        document.getElementById('admin-sub-' + s).classList.toggle('hidden', s !== sub);
-      });
-      document.querySelectorAll('.admin-sub-btn').forEach(btn => {
-        const active = btn.dataset.sub === sub;
-        btn.className = active
-          ? 'admin-sub-btn py-2 rounded-lg bg-white text-blue-700 shadow-sm'
-          : 'admin-sub-btn py-2 rounded-lg text-slate-600';
-      });
-    }
-
     function copyTextSafe(text) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text)
-          .then(() => showToast('已複製明細文字！'))
-          .catch(() => fallbackCopy(text));
-      } else {
-        fallbackCopy(text);
-      }
+        navigator.clipboard.writeText(text).then(() => showToast('已複製明細文字！')).catch(() => fallbackCopy(text));
+      } else { fallbackCopy(text); }
     }
 
     function fallbackCopy(text) {
       const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('已複製明細文字！');
-      } catch (e) {
-        showToast('複製失敗，請手動選取文字', true);
-      }
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('已複製明細文字！'); }
+      catch (e) { showToast('複製失敗，請手動選取文字', true); }
       document.body.removeChild(ta);
     }
 
@@ -1372,7 +1453,7 @@
     function showToast(msg, isError = false) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.className = `fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium text-white max-w-[90vw] text-center no-print ${isError ? 'bg-red-600' : 'bg-slate-800'}`;
+      el.className = `fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full shadow-lg text-sm font-semibold text-white max-w-[90vw] text-center no-print ${isError ? 'bg-red-600' : 'bg-[#26323D]'}`;
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
